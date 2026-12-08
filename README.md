@@ -5,6 +5,11 @@ rồi hiện lên đồng hồ mức bạn đã dùng Claude (phiên 5 giờ và
 Claude Code, chú cua Clawd trên đồng hồ cũng nhảy theo: gõ phím khi Claude sửa code,
 nhìn quanh khi Claude hỏi bạn, ngủ khi bạn rời máy.
 
+Gói không còn giới hạn 5 giờ (ví dụ Max Ultra từ 12/2026): đồng hồ hiện **This week** và
+giới hạn tuần theo model (ví dụ **Fable**, kèm “Up to 50%”), hoặc **Week elapsed** khi gói
+không có giới hạn theo model. Cần firmware từ bản app 0.2.3 (bản #10); đồng hồ chưa cập nhật
+vẫn hiện đúng số tuần nhưng giữ nhãn cũ Current / Weekly.
+
 Không cần nhập địa chỉ IP, không cần sửa file cấu hình.
 
 ## Cần có
