@@ -12,12 +12,12 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 
-const API = 2;                     // 2: the Clawd animation op (anim)
+const API = 3;                     // 2: the Clawd animation op (anim); 3: `wk` + {l2} (weekly layout)
 const HEADER = 96, FONT_DESC = 24, TRACK_DESC = 8, MASK_DESC = 8, OP_SIZE = 36;
 
 const KIND = { rect: 1, text: 2, line: 3, tri: 4, mask: 5, anim: 6 };
 const SRC = { none: 0, s: 1, w: 2, ts: 3, tw: 4, fixed: 255 };
-const COND = { ok: 0, hot: 1, whot: 2, fresh: 3, over: 4, paceover: 5, out: 6, clock: 7, sr: 8, wr: 9, anim: 10 };
+const COND = { ok: 0, hot: 1, whot: 2, fresh: 3, over: 4, paceover: 5, out: 6, clock: 7, sr: 8, wr: 9, anim: 10, wk: 11 };
 
 // The official Clawd animations on the clock (/clawd.pak, tools/clawd_assets.js):
 // their names, checked at compile time. Frames are crops of a 55x37 cell stage;
@@ -49,15 +49,20 @@ function clawdPakNames() {
 const TOKEN_WORST = {
   s: '100', w: '100', sleft: '100', end: '100', clock: '00:00 PM', dow: 'Wed', 'sr@': '00:00 PM',
   'wr@': '00:00 PM', 'wr@d': 'Wed 00:00 PM', 'sr~': '00d 00h', 'wr~': '00d 00h', out: '~00:00 PM',
+  l2: 'Sonnet',
 };
 const FLAG = { zeroOk: 1, upper: 2, clamp: 4 };
 const ALIGN = { left: 0, center: 1, right: 2 };
-const TOKENS = { s: 1, w: 2, sleft: 3, clock: 4, dow: 5, 'sr@': 6, 'wr@d': 7, 'sr~': 8, 'wr~': 9, out: 10, end: 11, 'wr@': 12 };
+const TOKENS = { s: 1, w: 2, sleft: 3, clock: 4, dow: 5, 'sr@': 6, 'wr@d': 7, 'sr~': 8, 'wr~': 9, out: 10, end: 11, 'wr@': 12, l2: 13 };
+// Template bytes below this are token codes (the firmware's TOKEN_COUNT).
+const TOKEN_END = 14;
 // Characters each token can print (12/24 h clocks, weekday names, spans, "--").
 const NUM = '0123456789-', TIME = '0123456789:- APM', DAYS = 'SunMonTueWedThuFriSat';
 const TOKEN_CHARS = {
   s: NUM, w: NUM, sleft: NUM, end: NUM, clock: TIME, dow: DAYS, 'sr@': TIME, 'wr@': TIME,
   'wr@d': TIME + DAYS, 'sr~': '0123456789hmd -', 'wr~': '0123456789hmd -', out: TIME + '~',
+  // the model a weekly limit is scoped to (the app sends ASCII letters, digits, space, '-')
+  l2: 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 -',
 };
 
 // Fonts the firmware links (clawd_fonts.h). A text op uses one of these when it
@@ -275,6 +280,24 @@ class Style {
     this.rect(x, y + 1, 1, h - 2, color, o); this.rect(x + w - 1, y + 1, 1, h - 2, color, o);
   }
   text(str, x, y, font, color, o = {}) {
+    if (o.wk === undefined) {
+      // the pack's override: a string, false (no twin), or { text, dx, dy, hide } where
+      // `hide` drops the op in the weekly layout and dx/dy move the twin
+      const map = this.weekly || {};
+      const has = Object.prototype.hasOwnProperty.call(map, str);
+      const spec = has && map[str] !== null && typeof map[str] === 'object' ? map[str] : { text: has ? map[str] : undefined };
+      const alt = spec.hide ? null : (spec.text ?? weeklyLabel(str));
+      if (alt !== false && (alt !== str || spec.hide || spec.dx || spec.dy)) {
+        const when = (o.when || '').trim();
+        const first = this.text(str, x, y, font, color, { ...o, wk: false, when: `${when} !wk`.trim() });
+        if (alt === null) return first;
+        // literal upper-case text keeps {l2} upper case too ("FABLE", not "Fable")
+        const lit = str.replace(/\{[^}]+\}/g, '');
+        const upper = o.upper || (alt.includes('{l2}') && (this.weeklyUpper || (/[A-Z]/.test(lit) && lit === lit.toUpperCase())));
+        this.text(alt, x + (spec.dx || 0), y + (spec.dy || 0), font, color, { ...o, wk: false, upper, when: `${when} wk`.trim() });
+        return first;
+      }
+    }
     const op = this.op(KIND.text, color, o);
     const upper = !!o.upper;
     const enc = encodeTemplate(str, upper);
@@ -416,7 +439,7 @@ class Style {
       let x0, y0, x1, y1;
       if (op.kind === KIND.text) {
         let s = '';
-        for (const b of op.str) s += b < 13 ? TOKEN_WORST[Object.keys(TOKENS).find((k) => TOKENS[k] === b)] : String.fromCharCode(b);
+        for (const b of op.str) s += b < TOKEN_END ? TOKEN_WORST[Object.keys(TOKENS).find((k) => TOKENS[k] === b)] : String.fromCharCode(b);
         if (op.flags & FLAG.upper) s = s.toUpperCase();
         const f = this.font(op.a);
         const str = Buffer.from(s, 'latin1').toString('utf8');
@@ -465,7 +488,7 @@ class Style {
       if (x0 < 0 || y0 < 0 || x1 > 240 || y1 > 240) hits.add('off screen');
       for (const b of boxes) {
         if (x0 < b.x1 && b.x0 < x1 && y0 < b.y1 && b.y0 < y1 && !exclusive(anim, b.op)) {
-          hits.add(b.op.kind === KIND.text ? `text "${[...b.op.str].map((c) => (c < 13 ? '{}' : String.fromCharCode(c))).join('')}"` : `data op at ${b.x0},${b.y0}`);
+          hits.add(b.op.kind === KIND.text ? `text "${[...b.op.str].map((c) => (c < TOKEN_END ? '{}' : String.fromCharCode(c))).join('')}"` : `data op at ${b.x0},${b.y0}`);
         }
       }
     }
@@ -681,6 +704,33 @@ class Style {
   }
 }
 
+// ---- the weekly layout (API 3) ---------------------------------------------------------
+// An account without a 5-hour window (lay "wk") fills the first slot (s, sr, ts) with the
+// week and the second (w, wr, tw) with the model-scoped weekly limit ({l2}, e.g. "Fable";
+// "Time" = the week elapsed when there is none). A text op naming the windows gets a twin
+// for that layout: the original shows `!wk`, the twin `wk`. weeklyLabel() writes the twin's
+// text; a pack's `weekly` map overrides it per exact string (false: no twin).
+function caseLike(match, word) {
+  const letters = match.replace(/[^A-Za-z]/g, '');
+  if (letters && letters === letters.toUpperCase()) return word.toUpperCase();
+  if (/^[A-Z]/.test(letters)) return word[0].toUpperCase() + word.slice(1);
+  return word;
+}
+const L2 = '\u0001';
+function weeklyLabel(str) {
+  return str.split(/(\{[^}]+\})/).map((part) => {
+    if (part.startsWith('{')) return part;
+    return part
+      .replace(/\b(weekly|week|wk|7d)\b/gi, L2)
+      .replace(/\b(?:5h|5-hour|five-hour|5 hour) session\b/gi, (m) => caseLike(m, 'week'))
+      .replace(/\b5h window\b/gi, (m) => caseLike(m, 'week'))
+      .replace(/\b(?:5-hour|five-hour|5 hour)\b/gi, (m) => caseLike(m, 'weekly'))
+      .replace(/\b0?5h\b/gi, (m) => caseLike(m, 'wk'))
+      .replace(/\bsession\b/gi, (m) => caseLike(m, 'week'))
+      .split(L2).join('{l2}');
+  }).join('');
+}
+
 // '{s}%' -> bytes with token codes; also the characters it can print.
 function encodeTemplate(str, upper) {
   const bytes = [];
@@ -704,4 +754,4 @@ function encodeTemplate(str, upper) {
   return { bytes: Buffer.from(bytes), lit, tok };
 }
 
-module.exports = { Style, mix, rgb565, API, SRC, COND, TOKENS, KIND, clawdPakNames };
+module.exports = { Style, mix, rgb565, API, SRC, COND, TOKENS, KIND, clawdPakNames, weeklyLabel };

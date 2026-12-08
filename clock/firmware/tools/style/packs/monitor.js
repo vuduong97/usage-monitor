@@ -44,6 +44,7 @@ function sweepWave(b, tpl, base, cycles, cw, c, when) {
 
 module.exports = mock({
   id: 'monitor', name: 'Patient monitor', bg: BG,
+  weekly: { 'WK {wr~}': { hide: true }, 'WK --': { hide: true } },
   draw(b) {
     b.R(0, 0, 240, 26, BAR);
     b.T(8, 9, 'BED 1  CLAWD', 'S12', WHITE);

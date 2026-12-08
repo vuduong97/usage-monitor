@@ -14,6 +14,7 @@ const DROP = rectRows([[2, 0, 1, 1], [1, 1, 3, 1], [0, 2, 5, 2], [1, 4, 3, 1]], 
 
 module.exports = mock({
   id: 'eggpet', name: 'Tamagotchi', bg: BG,
+  weekly: { WK: { hide: true } },
   draw(b) {
     // the egg: a hanging loop, a rim 2 px wider than the shell (stadium on top, disc below), the shell
     b.R(112, 0, 16, 12, RIM, { r: 6 });

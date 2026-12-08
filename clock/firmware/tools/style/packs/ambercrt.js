@@ -50,10 +50,15 @@ module.exports = mock({
     b.T(232, 164, '--', 'M18', NDD, 'r', { when: NO });
 
     b.T(8, 190, '> WK', 'M18', MID);
-    b.T(62, 190, '{w}%', 'M18', AMB, 'l', { when: OK });
-    b.T(62, 190, '--', 'M18', NDD, 'l', { when: NO });
-    b.R(100, 190, 10, 18, AMB, { track: b.blink(500) });
-    b.T(232, 190, '{wr@d}', 'M18', AMB, 'r', { when: OK, upper: true });
+    b.T(62, 190, '{w}%', 'M18', AMB, 'l', { when: 'ok !wk' });
+    b.T(62, 190, '--', 'M18', NDD, 'l', { when: '!ok !wk' });
+    b.R(100, 190, 10, 18, AMB, { when: '!wk', track: b.blink(500) });
+    b.T(232, 190, '{wr@d}', 'M18', AMB, 'r', { when: 'ok !wk', upper: true });
+    // the weekly layout: "> FABLE 3%", the cursor after it, the reset as a span
+    b.T(96, 190, '{w}%', 'M18', AMB, 'l', { when: 'ok wk' });
+    b.T(96, 190, '--', 'M18', NDD, 'l', { when: '!ok wk' });
+    b.R(142, 190, 10, 18, AMB, { when: 'wk', track: b.blink(500) });
+    b.T(232, 190, '{wr~}', 'M18', AMB, 'r', { when: 'ok wk', upper: true });
     b.T(232, 190, '--', 'M18', NDD, 'r', { when: NO });
     for (let k = 0; k < 20; k++) {
       b.R(10 + k * 11, 214, 9, 8, DIM);

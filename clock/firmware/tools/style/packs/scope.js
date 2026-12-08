@@ -9,6 +9,7 @@ const BEZEL = '#1B1D1C', SCR = '#06180E', GRAT = '#1E5134', YEL = '#F4D44D', CYA
 
 module.exports = mock({
   id: 'scope', name: 'Oscilloscope', bg: BEZEL,
+  weekly: { '{w}% WK': '{w}%', '--% WK': '--%', '{wr@d}': '{l2}' },
   draw(b) {
     b.R(8, 8, 224, 160, SCR, { r: 4 });
     // graticule: 8x8 divisions drawn as dotted 1 px lines, and the two axes with ticks

@@ -7,6 +7,7 @@ const OK = 'ok', NO = '!ok', NORMAL = 'ok !hot !fresh', FRESH = 'ok fresh !hot',
 
 module.exports = mock({
   id: 'biossetup', name: 'BIOS Setup', bg: BLUE,
+  weekly: { 'WK IN': '{l2}' },
   draw(b) {
     b.T(120, 7, 'CLAWD SETUP UTILITY', 'M18', WH, 'c');
     b.O(6, 30, 228, 180, GREY);

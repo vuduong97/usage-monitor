@@ -10,6 +10,7 @@ const SERIF_DY = { t56: -6, t34: -3 };
 
 module.exports = mock({
   id: 'ink', name: 'E-reader Ink', bg: PAPER, light: true,
+  weekly: { 'Five-hour limit': 'This week', 'This week': '{l2}' },
   draw(b) {
     const serif = (x, y, tx, f, c, o = {}) => b.S.text(tx, x, y + SERIF_DY[f], f, c, o);
     b.T(14, 12, 'Clawd', 'S12', GREY);

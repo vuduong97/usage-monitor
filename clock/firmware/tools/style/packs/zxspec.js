@@ -8,6 +8,7 @@ const OK = 'ok', NO = '!ok', NORMAL = 'ok !hot !fresh', FRESH = 'ok fresh !hot',
 
 module.exports = mock({
   id: 'zxspec', name: 'ZX Spectrum', bg: K,
+  weekly: { WK: { hide: true } },
   draw(b) {
     b.R(0, 0, 240, 240, BLU, { when: NORMAL });
     b.R(0, 0, 240, 240, GRN, { when: FRESH });

@@ -31,6 +31,14 @@ and no OTA.
   blinking frame. When the alert clears, the screen goes back to the pack.
 - **Enterprise:** Enterprise accounts (`acct: "ent"`) always draw the classic
   screen, because they have no 5-hour/weekly windows.
+- **Weekly layout (API 3, `fwSeq` 10):** a plan without a 5-hour window (payload `lay: "wk"`,
+  see PROTOCOL.md) moves the data, not the pack. The first slot (`s`, `sr`, `ts`, `hot`,
+  `fresh`, `over`, ...) is the week, its time measured over 10,080 minutes; the second slot
+  (`w`, `wr`, `tw`, `whot`) is the model-scoped weekly limit (`w2`, e.g. Fable) or, without
+  one, the time elapsed in the week. The `wk` condition is set and `{l2}` names the second
+  slot ("Fable"; "Time" for the week elapsed). Every text op that names a window has a twin
+  for that layout, made by the compiler (see "The weekly layout" below), so all 46 packs
+  read "WK" / "WEEK" and the model name instead of "5H" / "WEEK".
 - **Desk and splash:** the desk animations and the Clawd splash are not affected.
 - **Clawd animations (API 2):** with data, each pack's Clawd plays the official
   Clawd animations from `/clawd.pak` (the 17 the splash uses), in the pack's own
@@ -134,7 +142,7 @@ node tools/style/build.js <clawd-home>/firmware/src     # writes styles/*.pak + 
 
 The argument is the reference firmware's `src`, which holds the LVGL font `.c`
 files the compiler subsets.
-- The build fails when a pack is over 20 KB, has more than 64 ops with an animation
+- The build fails when a pack is over 22 KB (20 KB before API 3's `{l2}` glyphs; the clock takes 32 KB), has more than 64 ops with an animation
   track (the clock refuses it), or when a fixed label uses a glyph its font lacks.
 - Packs are committed with the firmware, like `clawd_fonts.h`.
 - The desktop app's `tools/bundle_firmware.py --src` and `tools/build_preview.py
@@ -365,6 +373,7 @@ characters the pack can print.
 | `sr` | the session reset is known |
 | `wr` | the weekly reset is known |
 | `anim` | `/clawd.pak` has every animation the pack's `anim` ops name |
+| `wk` | API 3: the weekly layout (no 5-hour window) |
 
 **Data-driven geometry:**
 - `dx: [src, span]` moves an op by the source value times `span`.
@@ -383,6 +392,7 @@ characters the pack can print.
 | `{sr@}`, `{wr@}`, `{wr@d}` | when each window resets (`{wr@d}` with its day) |
 | `{sr~}`, `{wr~}` | how long until each reset |
 | `{out}` | the projected time of running out |
+| `{l2}` | API 3: the second slot's name in the weekly layout ("Fable", "Time") |
 | `{end}` | the projected usage at reset |
 
 **Animation:** `track: S.track(stepMs, [{dx, dy, vis, color}, …])` is a list
@@ -392,7 +402,21 @@ track. `S.blink(ms)` is a two-step track.
   the compiler and stored as plain ops.
 - Blur is not supported, so a glow is an offset dim copy.
 
-## Pack format (API 2)
+### The weekly layout
+
+`Style.text()` gives every text op naming a window a twin: the original gets `!wk`, the twin
+`wk`, with its text from `weeklyLabel()` in `style_pack.js`: `week`/`wk`/`weekly`/`7d` become
+`{l2}`, `5H`/`5-hour`/`session` become `WK`/`weekly`/`week` (case kept). A twin whose text
+was all upper case prints `{l2}` upper case. A pack overrides it per exact string with
+`weekly: { '<text>': '<twin text>' | false | { text, dx, dy, hide } }` (`hide`: nothing in
+the weekly layout, for a label too narrow for a model name); `weeklyUpper: true` prints every
+`{l2}` upper case (A-Z only, a smaller font subset). Without the weekly layout the packs draw
+pixel for pixel what they drew before (checked with the renderer on all 46).
+
+## Pack format (API 2, API 3)
+
+API 3 adds the `wk` condition (bit 11) and the `{l2}` token (code 13); an API 3 clock draws
+API 1-3 packs, an API 2 clock refuses API 3 packs.
 
 API 2 adds the `anim` op (kind 6) and the `anim` condition (bit 10); everything
 else is API 1's. An API 2 clock still draws API 1 packs (`STYLE_API_MIN`), so the

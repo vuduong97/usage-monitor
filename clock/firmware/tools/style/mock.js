@@ -30,7 +30,7 @@ const mod = (a, m) => ((a % m) + m) % m;
 // Wrap a pack source: `draw(b)` gets the mock-style builder.
 function mock(src) {
   return {
-    id: src.id, name: src.name, bg: src.bg, light: !!src.light,
+    id: src.id, name: src.name, bg: src.bg, light: !!src.light, weekly: src.weekly, weeklyUpper: src.weeklyUpper,
     draw(S) { src.draw(builder(S)); },
   };
 }

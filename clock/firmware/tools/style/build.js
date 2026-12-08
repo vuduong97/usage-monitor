@@ -27,7 +27,7 @@ const ORDER = [
   // Batch E: interface styles
   'hairline', 'widget', 'tonal', 'brutal', 'soft', 'oled', 'ink', 'tufte', 'frost', 'bigtype',
 ];
-const MAX_PACK = 20 * 1024;
+const MAX_PACK = 22 * 1024;   // the clock takes 32 KB (STYLE_MAX_BYTES); 22 since API 3's {l2} glyphs
 const MAX_ANIMATED = 64;   // ops with an animation track the clock accepts (STYLE_MAX_ANIMATED)
 const MIN_ANIMS = 5;   // Clawd animations per screen (anims.js), at most 8 (the firmware's list)
 
@@ -36,6 +36,8 @@ function compose(id, fontDir, cfg) {
   const src = require(path.join(__dirname, 'packs', `${id}.js`));
   if (src.id !== id) throw new Error(`packs/${id}.js declares id ${src.id}`);
   const S = new Style({ id, name: src.name, bg: src.bg, light: !!src.light, fontDir });
+  S.weekly = src.weekly || {};
+  S.weeklyUpper = !!src.weeklyUpper;   // {l2} twins upper case: A-Z only, a smaller font subset   // per-pack overrides of the weekly-layout labels (style_pack.js)
   S.rect(0, 0, 240, 240, src.bg);
   src.draw(S, { mix });
   const animOps = S.animateClawd(cfg);

@@ -13,6 +13,7 @@ const BANG = msk('.###. .###. .###. .###. .###. ..... .###. .###.');
 
 module.exports = mock({
   id: 'jrpgstatus', name: 'JRPG status', bg: K,
+  weekly: { WK: { hide: true } },
   draw(b) {
     // message window
     b.R(9, 9, 222, 12, B1);

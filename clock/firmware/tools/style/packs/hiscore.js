@@ -11,6 +11,7 @@ const COLS = [YE, CY, PK, OG, GR];
 
 module.exports = mock({
   id: 'hiscore', name: 'High score', bg: K,
+  weekly: { '4TH WK IN': '4TH {l2}' },
   draw(b) {
     b.T(12, 8, '5H USED', 'M18', RD);
     b.T(228, 8, 'TIME', 'M18', RD, 'r');

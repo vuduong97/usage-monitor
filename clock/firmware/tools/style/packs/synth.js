@@ -1,6 +1,7 @@
 // S · Synthwave: a striped sun setting on a perspective grid that rolls toward you.
 module.exports = {
   id: 'synth', name: 'Synthwave', bg: '#12002b',
+  weekly: { '7D': { hide: true } },
   draw(S, { mix }) {
     const sky = ['#12002b', '#1a0436', '#230842', '#2e0c4f', '#3b105c', '#4a1466'];
     sky.forEach((c, i) => S.rect(0, i * 28, 240, i === 5 ? 32 : 28, c));

@@ -17,6 +17,7 @@ const DOTS = Array.from({ length: 20 }, (_, k) => polar(CX, CY, 77, -128.25 + 13
 
 module.exports = mock({
   id: 'sonar', name: 'Sonar screen', bg: BG,
+  weekly: { 'WK {w}%': '{w}%', 'WK --%': '--%', '{wr@d}': '{l2}' },
   draw(b) {
     const S = b.S;
     const T = tracks(b);

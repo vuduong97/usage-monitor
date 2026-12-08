@@ -8,6 +8,7 @@ const OK = 'ok', NO = '!ok', NORMAL = 'ok !hot !fresh', FRESH = 'ok fresh !hot',
 
 module.exports = mock({
   id: 'c64', name: 'Commodore 64', bg: BG,
+  weekly: { '{wr@d}': '{wr~}' },
   draw(b) {
     b.R(0, 0, 240, 240, BRD, { when: NORMAL });
     b.R(0, 0, 240, 240, RED, { when: 'hot' });
@@ -47,7 +48,10 @@ module.exports = mock({
     b.Sp(SPR.z, 60, 84, 2, NDD, { when: NO });
 
     T(18, 148, 'WK', 'M18', 'l');
-    T(50, 148, '{w}%', 'M18', 'l', { no: '--' });
+    T(50, 148, '{w}%', 'M18', 'l', { when: '!wk' });
+    b.T(50, 148, '--', 'M18', NDD, 'l', { when: `${NO} !wk` });
+    T(86, 148, '{w}%', 'M18', 'l', { when: 'wk' });             // after "FABLE" (weekly layout)
+    b.T(86, 148, '--', 'M18', NDD, 'l', { when: `${NO} wk` });
     T(222, 148, '{wr@d}', 'M18', 'r', { no: '--', upper: true });
     b.R(18, 170, 205, 10, DIM, { p: ['v', 13, 10] });
     for (let k = 0; k < 16; k++) b.R(18 + k * 13, 170, 10, 10, TXT, { when: OK, gate: ['w', (k + 1) / 16] });

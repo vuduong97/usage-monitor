@@ -8,6 +8,7 @@ const OK = 'ok', NO = '!ok', NORMAL = 'ok !hot !fresh', FRESH = 'ok fresh !hot',
 
 module.exports = mock({
   id: 'hifivfd', name: 'Hi-fi VFD', bg: K,
+  weekly: { WK: { hide: true }, '{w}%': { dx: 6 } },
   draw(b) {
     // the dot grid: 1-in-4 columns, then all but 1-in-4 rows blacked out again
     b.R(0, 0, 240, 240, DOT, { p: ['v', 4, 1] });
