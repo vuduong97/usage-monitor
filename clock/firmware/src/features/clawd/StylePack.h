@@ -16,8 +16,8 @@
 #include "ClawdAssets.h"
 #include "ClawdUi.h"
 
-#define STYLE_API 2                  // 2: the Clawd animation op (K_ANIM)
-#define STYLE_API_MIN 1              // API 1 packs (no K_ANIM) still draw, so an installed pack survives the OTA
+#define STYLE_API 3                  // 2: the Clawd animation op (K_ANIM); 3: `wk` + {l2} (weekly layout)
+#define STYLE_API_MIN 1              // older packs still draw, so an installed pack survives the OTA
 #define STYLE_MAX_BYTES 32768        // largest pack accepted (the compiler caps packs at 20 KB)
 #define STYLE_HEADER_BYTES 96
 #define STYLE_MAX_ANIMATED 64        // ops with an animation track

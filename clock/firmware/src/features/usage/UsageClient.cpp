@@ -38,12 +38,15 @@ bool usageFresh(uint32_t withinMs) {
 //   src  = whose usage: absent = Claude, "codex" = Codex CLI (labels the cards);
 //          "off" with ok = false = the user shows no usage: time and Clawd only
 //   why  = with ok = false: "login" = the Claude login expired (the screen says so)
+//   lay  = "wk": no 5-hour window (fwSeq 10). s/sr are the week (w/wr too, for older
+//          clocks); w2/w2r/l2/w2cap = the model-scoped weekly limit, if any
 static void usageFilter(JsonDocument& f) {
   f["s"] = true; f["sr"] = true; f["w"] = true;
   f["wr"] = true; f["st"] = true; f["ok"] = true;
   f["acct"] = true; f["tp"] = true; f["rd"] = true;
   f["t"] = true; f["tf"] = true; f["m"] = true; f["x"] = true;
   f["src"] = true; f["why"] = true;
+  f["lay"] = true; f["w2"] = true; f["w2r"] = true; f["l2"] = true; f["w2cap"] = true;
 }
 
 // Forward a payload to the Clawd screens.
@@ -64,6 +67,12 @@ static void forwardToClawd(JsonDocument& doc, bool ok) {
   c.alertClear      = doc["x"] | false;
   strlcpy(c.source, doc["src"] | "", sizeof(c.source));
   strlcpy(c.why, doc["why"] | "", sizeof(c.why));
+  c.weekly          = strcmp(doc["lay"] | "", "wk") == 0;
+  c.scoped          = c.weekly && (doc["w2"].is<float>() || doc["w2"].is<int>());
+  c.scopedPct       = constrain(doc["w2"] | 0.0f, 0.0f, 100.0f);
+  c.scopedResetMin  = doc["w2r"] | -1;
+  c.scopedCap       = constrain(doc["w2cap"] | 0, 0, 100);
+  strlcpy(c.scopedLabel, doc["l2"] | "", sizeof(c.scopedLabel));
   clawdUiPayload(c);
 }
 

@@ -22,6 +22,10 @@ void        styleStoreSuspend();     // an OTA is about to write over the slot
 void        styleStoreResume();      // the OTA failed: use the pack again
 uint32_t    styleStoreSlotBytes();   // room in the slot (0: none)
 const char* styleStoreError();
+// The installed pack's id and crc from /style.pak's header, for /api/heap and /api/style while
+// no pack is attached: the usage screen attaches it, so a clock that booted on the desk screen
+// (after an OTA) still names the pack it has and the app can replace one from older firmware.
+bool        styleStorePeek(char id[16], uint32_t* crc);
 
 // Debug trail for pack installs: one line per step appended to /style.log (kept
 // under 4 KB), read with /api/fs/get?path=/style.log. Survives a power cycle.

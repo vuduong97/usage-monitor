@@ -286,7 +286,11 @@ static void handleHeap() {
   o["fwSeq"] = CLAWD_FW_SEQ;          // the desktop app never pushes an image with a lower one
   o["layouts"] = CLAWD_LAYOUTS;        // usage screen layouts this build draws (bitmask)
   o["styleApi"] = STYLE_API;           // style packs this build can draw (docs/STYLE_PACK.md)
-  o["style"] = styleInfo() ? styleInfo()->id : "";   // installed pack, "" = classic screen
+  if (styleInfo()) o["style"] = styleInfo()->id;     // installed pack, "" = classic screen
+  else {
+    char id[16]; uint32_t crc;
+    o["style"] = styleStorePeek(id, &crc) ? id : "";   // not attached yet (booted on the desk)
+  }
   o["styleFrameUs"] = styleLastFrameUs();            // last animation repaint (decode + SPI)
   o["styleFrameMaxUs"] = styleMaxFrameUs();
   o["stylePaintUs"] = styleLastPaintUs();            // last full-screen paint
@@ -434,8 +438,15 @@ static void styleJson(JsonObject o) {
   o["active"] = i != nullptr;
   o["slot"] = styleStoreSlotBytes();
   if (styleStoreError()[0]) o["error"] = styleStoreError();
-  if (!i) return;
   char crc[9];
+  if (!i) {                                       // not attached yet: name the file's pack
+    char id[16]; uint32_t c;
+    if (!styleStorePeek(id, &c)) return;
+    snprintf(crc, sizeof(crc), "%08x", (unsigned)c);
+    o["id"] = id;
+    o["crc"] = crc;
+    return;
+  }
   snprintf(crc, sizeof(crc), "%08x", (unsigned)i->crc);
   o["id"] = i->id;
   o["name"] = i->name;

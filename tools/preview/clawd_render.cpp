@@ -66,8 +66,8 @@ struct Val {
   std::string str;
 };
 struct Doc {
-  std::string keys[16];
-  Val vals[16];
+  std::string keys[24];
+  Val vals[24];
   int n = 0;
   const Val* get(const char* k) const {
     for (int i = 0; i < n; i++) if (keys[i] == k) return &vals[i];
@@ -97,7 +97,7 @@ static bool parseFlat(const char* p, Doc& d) {
   if (*p == '}') return true;
   for (;;) {
     skipWs(p);
-    if (d.n >= 16) return false;
+    if (d.n >= 24) return false;
     std::string key;
     if (!readString(p, key)) return false;
     skipWs(p);
@@ -160,6 +160,17 @@ static bool toClawdData(const Doc& d, ClawdData& c) {
 #ifdef CLAWD_HAS_WHY
   const Val* why = d.get("why");       // firmware fwSeq 7+: why there is no usage ("login")
   if (why && why->isStr) strncpy(c.why, why->str.c_str(), sizeof(c.why) - 1);
+#endif
+#ifdef CLAWD_HAS_WEEKLY
+  const Val* lay = d.get("lay");       // firmware fwSeq 10+: no 5-hour window
+  c.weekly = lay && lay->isStr && lay->str == "wk";
+  const Val* w2 = d.get("w2");
+  c.scoped = c.weekly && w2 && w2->isNum;
+  c.scopedPct = (float)clampd(numOr(d, "w2", 0), 0, 100);
+  c.scopedResetMin = (int)numOr(d, "w2r", -1);
+  c.scopedCap = (int)clampd(numOr(d, "w2cap", 0), 0, 100);
+  const Val* l2 = d.get("l2");
+  if (l2 && l2->isStr) strncpy(c.scopedLabel, l2->str.c_str(), sizeof(c.scopedLabel) - 1);
 #endif
   return true;
 }

@@ -85,6 +85,8 @@ def main() -> int:
         cmd.insert(1, "-DCLAWD_HAS_SOURCE")      # firmware that labels whose usage it shows (src)
     if "why[" in ui_h:
         cmd.insert(1, "-DCLAWD_HAS_WHY")         # firmware that says why there is no usage (login)
+    if "scopedLabel[" in ui_h:
+        cmd.insert(1, "-DCLAWD_HAS_WEEKLY")      # firmware with the weekly layout (lay "wk", fwSeq 10)
     if a.windows:
         cmd += ["-static", "-s"]                  # no MinGW DLLs to ship; no symbol names in the file
         cmd.insert(1, "-D_POSIX_THREAD_SAFE_FUNCTIONS")   # MinGW's time.h declares gmtime_r only then

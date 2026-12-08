@@ -231,11 +231,80 @@ static void styleService(uint32_t now, bool force) {
   styleAnimate(now);
 }
 
+// "Resets Fri 6:00 PM" ("Resets 6:00 PM" today): when a weekly window resets, from the
+// wall-clock time the payload came with. Without one, "Resets in 2d 4h".
+static void formatResetAt(const ClawdData& d, int mins, char* buf, size_t n) {
+  if (mins < 0 || d.clockEpoch <= 0) { formatReset(mins, buf, n); return; }
+  const long at = (d.clockEpoch + (long)mins * 60L + 30L) / 60L * 60L;   // to the nearest minute
+  time_t t0 = (time_t)d.clockEpoch, t1 = (time_t)at;
+  struct tm a, b;
+  gmtime_r(&t0, &a);                 // the epoch is already local wall-clock time
+  gmtime_r(&t1, &b);
+  static const char DAYS[] = "SunMonTueWedThuFriSat";
+  char hm[12];
+  if (d.clockFmt == 12) snprintf(hm, sizeof(hm), "%d:%02d %s", b.tm_hour % 12 ? b.tm_hour % 12 : 12, b.tm_min, b.tm_hour < 12 ? "AM" : "PM");
+  else snprintf(hm, sizeof(hm), "%02d:%02d", b.tm_hour, b.tm_min);
+  if (a.tm_yday == b.tm_yday && a.tm_year == b.tm_year) snprintf(buf, n, "Resets %s", hm);
+  else snprintf(buf, n, "Resets %.3s %s", DAYS + 3 * (b.tm_wday % 7), hm);
+}
+
+// The weekly layout (lay "wk", no 5-hour window): "This week", then the model-scoped
+// weekly limit ("Fable", up to its share of the week) or, without one, the week elapsed.
+static void drawWeeklyPanels(const ClawdData& d) {
+  const int cx = MARGIN + PAD_X, cw = CONTENT_W - 2 * PAD_X;
+  char pct[16], reset[48], pct2[16], line[64];
+  snprintf(pct, sizeof(pct), "%d%%", (int)(d.sessionPct + 0.5f));
+  formatResetAt(d, d.sessionResetMin, reset, sizeof(reset));
+  ClawdText ex[2] = {
+      {&CF_STYRENE_24, pct, (int16_t)cx, (int16_t)(PANEL1_Y + PAD_Y), CLAWD_TEXT},
+      {&CF_STYRENE_14, reset, (int16_t)cx, (int16_t)(PANEL1_Y + PAD_Y + RESET_DY), CLAWD_DIM},
+  };
+  drawPanel(PANEL1_Y, "This week", d.sessionPct, pctColor(d.sessionPct), ex, 2);
+
+  const int y = PANEL2_Y + PAD_Y + RESET_DY;
+  if (d.scoped) {
+    snprintf(pct2, sizeof(pct2), "%d%%", (int)(d.scopedPct + 0.5f));
+    formatResetAt(d, d.scopedResetMin, reset, sizeof(reset));
+    if (d.scopedCap > 0) {
+      // the longest that fits: share and reset, share and day/time, share alone
+      snprintf(line, sizeof(line), "Up to %d%% - %s", d.scopedCap, reset);
+      if (clawdTextWidth(CF_STYRENE_14, line) > cw)
+        snprintf(line, sizeof(line), "Up to %d%% - %s", d.scopedCap, reset + 7);
+      if (clawdTextWidth(CF_STYRENE_14, line) > cw)
+        snprintf(line, sizeof(line), "Up to %d%% of the week", d.scopedCap);
+    } else {
+      snprintf(line, sizeof(line), "%s", reset);
+    }
+    ClawdText ex2[2] = {
+        {&CF_STYRENE_24, pct2, (int16_t)cx, (int16_t)(PANEL2_Y + PAD_Y), CLAWD_TEXT},
+        {&CF_STYRENE_14, line, (int16_t)cx, (int16_t)y, CLAWD_DIM},
+    };
+    drawPanel(PANEL2_Y, d.scopedLabel[0] ? d.scopedLabel : "Model", d.scopedPct, pctColor(d.scopedPct), ex2, 2);
+    return;
+  }
+  // No model limit: how much of the week has gone, and the pace against it.
+  const int sr = d.sessionResetMin;
+  const float tp = sr < 0 ? 0.0f : (sr >= CLAWD_WEEK_MIN ? 0.0f : 100.0f * (CLAWD_WEEK_MIN - sr) / CLAWD_WEEK_MIN);
+  const char* pace = "Under pace";
+  uint16_t paceColor = CLAWD_GREEN;
+  if (d.sessionPct > tp + 15.0f)      { pace = "Over pace"; paceColor = CLAWD_RED; }
+  else if (d.sessionPct > tp - 15.0f) { pace = "On pace";   paceColor = CLAWD_AMBER; }
+  const uint16_t barPace = (d.sessionPct <= tp) ? CLAWD_GREEN
+                           : (d.sessionPct <= tp + 15.0f) ? CLAWD_AMBER : CLAWD_RED;
+  snprintf(pct2, sizeof(pct2), "%d%%", (int)(tp + 0.5f));
+  ClawdText ex2[2] = {
+      {&CF_STYRENE_24, pct2, (int16_t)cx, (int16_t)(PANEL2_Y + PAD_Y), CLAWD_TEXT},
+      {&CF_STYRENE_14, pace, (int16_t)cx, (int16_t)y, paceColor},
+  };
+  drawPanel(PANEL2_Y, "Week elapsed", tp, barPace, ex2, 2);
+}
+
 static void drawPanels() {
   const ClawdData& d = g_data;
   const int cx = MARGIN + PAD_X;
   char pct[16], reset[48], pct2[16], tail[24];
   const int s = (int)(d.sessionPct + 0.5f);
+  if (d.weekly && !d.enterprise) { drawWeeklyPanels(d); return; }
 
   if (d.enterprise) {
     // Spending: big Tiempos number + small "%", budget caption.
@@ -705,7 +774,10 @@ void clawdUiPayload(const ClawdData& d) {
   g_received = true;
   g_lastDataMs = now;
   setClock(d);
-  if (!d.enterprise) clawdRateSample(d.sessionPct);
+  // The rate thresholds are for a 5-hour window: a week fills 33.6x slower, so its percent
+  // is scaled to the same pace (1 % of a week in 5 minutes is heavy use).
+  if (!d.enterprise)
+    clawdRateSample(d.weekly ? d.sessionPct * ((float)CLAWD_WEEK_MIN / CLAWD_SESSION_MIN) : d.sessionPct);
   const int g = clawdRateGroup();
   if (g != g_rateGroup) {
     g_rateGroup = g;

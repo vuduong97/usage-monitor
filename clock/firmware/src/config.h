@@ -19,7 +19,7 @@
 // Bumped by hand whenever a build adds something the desktop app gates on
 // (style packs, endpoints). The app only pushes its bundled image to a clock
 // with a lower number, so it never downgrades one. 0 = before this field.
-#define CLAWD_FW_SEQ 9               // 9: backlight PWM 25 kHz (less flicker when dimmed)
+#define CLAWD_FW_SEQ 10              // 10: weekly layout (lay "wk": This week + model limit), style API 3
 
 // ---------------------------------------------------------------------------
 // Display wiring + panel quirks — board-specific, pulled from the right header.

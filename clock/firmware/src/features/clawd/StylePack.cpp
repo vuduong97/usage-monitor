@@ -15,12 +15,13 @@ enum : uint16_t {
   B_OK = 1 << 0, B_HOT = 1 << 1, B_WHOT = 1 << 2, B_FRESH = 1 << 3, B_OVER = 1 << 4,
   B_PACEOVER = 1 << 5, B_OUT = 1 << 6, B_CLOCK = 1 << 7, B_SR = 1 << 8, B_WR = 1 << 9,
   B_ANIM = 1 << 10,                 // every K_ANIM op's animations are in /clawd.pak
+  B_WK = 1 << 11,                   // API 3: the weekly layout (no 5-hour window)
 };
 // The colour roles of a K_ANIM op: an official colour maps to one, the op gives each a pack colour.
 enum : uint8_t { R_NONE, R_BODY, R_SHADE, R_INK, R_GREY, R_LIGHT, R_ACCENT, R_COUNT };
 #define ANIM_OPS_MAX 8               // K_ANIM ops in one pack
 #define ANIM_LIST_MAX 8              // animations one op cycles through
-#define TOKEN_COUNT 13
+#define TOKEN_COUNT 14                // API 3 adds {l2} (13); API 1/2 strings never hold byte 13
 #define TOKEN_LEN 16
 #define BUILTIN_MAX 4
 #define FONT_MAX 8
@@ -129,8 +130,9 @@ const char* styleValidate(const uint8_t* base, uint32_t size) {
   Header h;
   memcpy_P(&h, base, sizeof(h));
   if (memcmp(h.magic, "CSTY", 4) != 0) return "magic";
-  if (h.api != STYLE_API && h.api != STYLE_API_MIN) return "api";
+  if (h.api < STYLE_API_MIN || h.api > STYLE_API) return "api";
   const bool v1 = h.api == 1;                     // API 1: no K_ANIM, no `anim` bit
+  const bool v3 = h.api >= 3;                     // API 3: the `wk` bit and the {l2} token
   if (h.headerSize != sizeof(Header) || h.size != size) return "header";
   if (styleCrc32(base + 16, size - 16) != h.crc) return "crc";
   if (!h.opCount || h.fontCount > FONT_MAX) return "counts";
@@ -178,6 +180,7 @@ const char* styleValidate(const uint8_t* base, uint32_t size) {
     memcpy_P(&o, base + h.opsOff + i * sizeof(Op), sizeof(o));
     if (o.kind < K_RECT || o.kind > K_ANIM || o.color >= h.paletteCount) return "op";
     if (v1 && (o.kind == K_ANIM || ((o.need | o.notMask) & B_ANIM))) return "op anim";
+    if (!v3 && ((o.need | o.notMask) & B_WK)) return "op wk";
     if (o.track != 0xFF && (o.track >= h.trackCount || ++animated > STYLE_MAX_ANIMATED)) return "op track";
     if (!srcOk(o.dxSrc) || !srcOk(o.x1Src) || o.gateSrc >= SRC_COUNT) return "op source";
     if (o.kind == K_TEXT && (o.a >= h.fontCount || (uint16_t)o.w >= h.stringsLen || o.b > 2)) return "op text";
@@ -280,15 +283,29 @@ static void dayName(char* out, int dow) {
 static bool animAllReady();
 
 uint32_t styleUpdate(const ClawdData& d, bool fresh, long localEpoch, int clockFmt) {
-  const float s = clamp100(d.sessionPct), w = clamp100(d.weeklyPct);
-  const int sr = d.sessionResetMin, wr = d.weeklyResetMin;
+  // The weekly layout (no 5-hour window) moves the data, not the pack: the first slot
+  // (s, sr, ts) is the week, the second (w, wr, tw) the model-scoped weekly limit, or the
+  // time elapsed in the week without one. {l2} names the second slot.
+  const bool wk = d.weekly && !d.enterprise;
+  const int span1 = wk ? CLAWD_WEEK_MIN : CLAWD_SESSION_MIN;
+  const float s = clamp100(d.sessionPct);
+  const int sr = d.sessionResetMin;
+  float w = clamp100(d.weeklyPct);
+  int wr = d.weeklyResetMin;
+  if (wk && d.scoped) {
+    w = clamp100(d.scopedPct);
+    wr = d.scopedResetMin;
+  } else if (wk) {
+    wr = sr;
+    w = sr < 0 || sr >= CLAWD_WEEK_MIN ? 0.0f : 100.0f * (CLAWD_WEEK_MIN - sr) / CLAWD_WEEK_MIN;
+  }
   const bool ok = fresh;
   const bool clock = localEpoch > 0;
   const int nowMin = clock ? (int)((localEpoch % 86400L + 86400L) % 86400L / 60) : 0;
   const int dow = clock ? (int)(((localEpoch / 86400L) + 4) % 7) : 0;    // 1970-01-01 was a Thursday
-  const float ts = sr < 0 ? 0.0f : (sr >= 300 ? 0.0f : (300 - sr) / 300.0f);
-  const float tw = wr < 0 ? 0.0f : (wr >= 10080 ? 0.0f : (10080 - wr) / 10080.0f);
-  const int el = 300 - sr;
+  const float ts = sr < 0 ? 0.0f : (sr >= span1 ? 0.0f : (float)(span1 - sr) / span1);
+  const float tw = wr < 0 ? 0.0f : (wr >= CLAWD_WEEK_MIN ? 0.0f : (float)(CLAWD_WEEK_MIN - wr) / CLAWD_WEEK_MIN);
+  const int el = span1 - sr;
 
   uint16_t b = 0;
   if (ok) b |= B_OK;
@@ -305,6 +322,7 @@ uint32_t styleUpdate(const ClawdData& d, bool fresh, long localEpoch, int clockF
   if (clock) b |= B_CLOCK;
   if (sr >= 0) b |= B_SR;
   if (wr >= 0) b |= B_WR;
+  if (wk) b |= B_WK;
   if (g_animPakGen != clawdPackGeneration()) {   // attached, or /clawd.pak (re)loaded
     g_animPakGen = clawdPackGeneration();
     g_animReady = animAllReady();
@@ -344,6 +362,9 @@ uint32_t styleUpdate(const ClawdData& d, bool fresh, long localEpoch, int clockF
   span(g_tok[9], wr);
   if (clock && left >= 0) { g_tok[10][0] = '~'; hhmm(g_tok[10] + 1, (nowMin + left) % 1440, clockFmt, TOKEN_LEN - 1); }
   else snprintf(g_tok[10], TOKEN_LEN, "~--:--");
+  // {l2}: the second slot's name in the weekly layout ("Fable"; "Time" = the week elapsed)
+  if (wk && d.scoped) snprintf(g_tok[13], TOKEN_LEN, "%s", d.scopedLabel[0] ? d.scopedLabel : "Model");
+  else snprintf(g_tok[13], TOKEN_LEN, wk ? "Time" : "Week");
   float tt = ts < 0.05f ? 0.05f : ts;
   int end = roundi(s / tt);
   snprintf(g_tok[11], TOKEN_LEN, "%d", end > 99 ? 99 : end);
@@ -352,6 +373,7 @@ uint32_t styleUpdate(const ClawdData& d, bool fresh, long localEpoch, int clockF
   uint32_t hsh = 2166136261u;
   const int32_t v[] = {b, si, wi, sr, wr, clock ? nowMin : -1, dow, clockFmt, end, left < sr ? left : -2};
   for (size_t i = 0; i < sizeof(v) / sizeof(v[0]); i++) hsh = (hsh ^ (uint32_t)v[i]) * 16777619u;
+  for (const char* c = g_tok[13]; *c; c++) hsh = (hsh ^ (uint8_t)*c) * 16777619u;
   return hsh;
 }
 

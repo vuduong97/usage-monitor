@@ -25,7 +25,18 @@ struct ClawdData {
                              // ok = false: the user shows no usage (time + Clawd only)
   char  why[8];              // with ok = false: why there is no usage. "login" = the Claude
                              // login expired (the classic screen says so); "" = unknown
+  bool  weekly;              // lay = "wk": no 5-hour window. session* carry the week; the
+                             // second card is the model-scoped weekly limit below, or the
+                             // time elapsed in the week when there is none
+  bool  scoped;              // the payload has a model-scoped weekly limit (w2)
+  float scopedPct;           // w2
+  int   scopedResetMin;      // w2r, -1 = unknown
+  int   scopedCap;           // w2cap: % of the weekly limit the model may use, 0 = unknown
+  char  scopedLabel[8];      // l2, e.g. "Fable" (ASCII, the app cuts it to 6)
 };
+
+#define CLAWD_WEEK_MIN 10080         // a weekly window, minutes
+#define CLAWD_SESSION_MIN 300        // a 5-hour window, minutes
 
 // What the daemon wants on screen right now (POST /api/state): a full-screen
 // desk animation for agent activity / pet moods, an optional text line with an

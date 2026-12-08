@@ -95,7 +95,7 @@ static const char* precheck(File& f, uint32_t n) {
   f.seek(0);
   if (f.read(head, sizeof(head)) != (int)sizeof(head)) return "read";
   if (memcmp(head, "CSTY", 4) != 0) return "magic";
-  if (head[4] != STYLE_API && head[4] != STYLE_API_MIN) return "api";
+  if (head[4] < STYLE_API_MIN || head[4] > STYLE_API) return "api";
   uint32_t size, crc;
   memcpy(&size, head + 8, 4);
   memcpy(&crc, head + 12, 4);
@@ -223,6 +223,20 @@ void styleStoreResume() {
 
 const char* styleStoreError() { return g_error; }
 
+bool styleStorePeek(char id[16], uint32_t* crc) {
+  if (g_suspended) return false;
+  File f = LittleFS.open(STYLE_PACK_PATH, "r");
+  if (!f) return false;
+  uint8_t h[32];
+  const bool ok = f.read(h, sizeof(h)) == (int)sizeof(h) && memcmp(h, "CSTY", 4) == 0;
+  f.close();
+  if (!ok) return false;
+  *crc = (uint32_t)h[12] | (uint32_t)h[13] << 8 | (uint32_t)h[14] << 16 | (uint32_t)h[15] << 24;
+  memcpy(id, h + 16, 15);
+  id[15] = 0;
+  return true;
+}
+
 #else   // no flash slot on this platform: the classic screen only
 void        styleLog(const char*, ...) {}
 void        styleStoreBegin() {}
@@ -232,4 +246,5 @@ void        styleStoreSuspend() {}
 void        styleStoreResume() {}
 uint32_t    styleStoreSlotBytes() { return 0; }
 const char* styleStoreError() { return ""; }
+bool        styleStorePeek(char*, uint32_t*) { return false; }
 #endif
