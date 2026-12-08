@@ -76,8 +76,6 @@ function renderUsageSrc() {
     sel.append(opt);
   }
   sel.value = US.current;
-  const cur = US.options.find(o => o.id === US.current);
-  $('usageSrcNote').textContent = cur ? cur.detail || '' : '';
 }
 async function loadUsageSrc() { US = await api.usage_sources(); renderUsageSrc(); }
 $('usageSrc').addEventListener('change', async e => {
