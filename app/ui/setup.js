@@ -180,17 +180,25 @@ function stepClock(body) {
 function guideArt() {      // a clock showing its setup network: no image files to ship
   const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 120 120'); svg.setAttribute('width', '120'); svg.setAttribute('aria-hidden', 'true');
-  svg.innerHTML = '<rect x="18" y="14" width="84" height="84" rx="10" fill="#1f1f1e" stroke="#55534d" stroke-width="2"/>' +
-    '<rect x="28" y="24" width="64" height="56" rx="3" fill="#0b0b0a"/>' +
-    '<path d="M44 46a22 22 0 0 1 32 0M50 52a13 13 0 0 1 20 0" stroke="#d97757" stroke-width="3" fill="none" stroke-linecap="round"/>' +
-    '<circle cx="60" cy="58" r="3" fill="#d97757"/>' +
-    '<text x="60" y="73" font-size="7" fill="#faf9f5" text-anchor="middle" font-family="monospace">Clawd-Setup</text>' +
-    '<rect x="50" y="98" width="20" height="8" fill="#55534d"/>';
+  const add = (tag, attrs, text) => {
+    const n = document.createElementNS(ns, tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    if (text) n.textContent = text;
+    svg.append(n);
+  };
+  add('rect', { x: 18, y: 14, width: 84, height: 84, rx: 10, fill: '#1f1f1e', stroke: '#55534d', 'stroke-width': 2 });
+  add('rect', { x: 28, y: 24, width: 64, height: 56, rx: 3, fill: '#0b0b0a' });
+  add('path', { d: 'M44 46a22 22 0 0 1 32 0M50 52a13 13 0 0 1 20 0', stroke: '#d97757', 'stroke-width': 3,
+    fill: 'none', 'stroke-linecap': 'round' });
+  add('circle', { cx: 60, cy: 58, r: 3, fill: '#d97757' });
+  add('text', { x: 60, y: 73, 'font-size': 7, fill: '#faf9f5', 'text-anchor': 'middle', 'font-family': 'monospace' },
+    'Clawd-Setup');
+  add('rect', { x: 50, y: 98, width: 20, height: 8, fill: '#55534d' });
   return svg;
 }
 async function pollClocks() {
   let r;
-  try { r = await api.setup_clocks(); } catch (e) { return; }
+  try { r = await api.setup_clocks(); } catch { return; }
   W.clocks = r;
   const list = $('wizClocks'); if (!list) return;
   list.replaceChildren();
@@ -243,7 +251,7 @@ async function stepAgents(body) {
 // -- step: usage source
 async function stepUsage(body) {
   body.append(el('h2', 'wizTitle', 'Đồng hồ hiện usage nào?'),
-    el('p', 'sub', 'Màn hình Usage hiện mức dùng 5 giờ và tuần của một nguồn. Đổi lại được trong tab Usage.'));
+    el('p', 'sub', 'Màn hình Usage hiện mức dùng của một nguồn: phiên 5 giờ và tuần, hoặc tuần và giới hạn theo model nếu gói không có 5 giờ. Đổi lại được trong tab Usage.'));
   const list = el('div'); body.append(list);
   W.loading = true; nextState();
   if (!W.usage) { W.usage = await api.usage_sources(); W.choice = W.usage.current; }

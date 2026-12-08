@@ -28,7 +28,14 @@ const PV = (() => {
     if (p && p.ok === false && p.why === 'login' && !p.src) return { login: true, clock: clockText(p) };
     if (!p || p.ok === false || typeof p.s !== 'number') return null;
     const n = (v, dflt) => (typeof v === 'number' && isFinite(v) ? v : dflt);
-    return { s: n(p.s, 0), sr: Math.round(n(p.sr, -1)), w: n(p.w, 0), wr: Math.round(n(p.wr, -1)), clock: clockText(p) };
+    const d = { s: n(p.s, 0), sr: Math.round(n(p.sr, -1)), w: n(p.w, 0), wr: Math.round(n(p.wr, -1)), clock: clockText(p) };
+    // lay "wk": no 5-hour window (firmware fwSeq 10 draws "This week" + the model-scoped limit)
+    if (p.lay === 'wk') {
+      d.weekly = true;
+      if (typeof p.w2 === 'number') d.scoped = { pct: n(p.w2, 0), reset: Math.round(n(p.w2r, -1)),
+        label: typeof p.l2 === 'string' && p.l2 ? p.l2 : 'Model', cap: n(p.w2cap, 0) };
+    }
+    return d;
   }
   const pctColor = p => p >= 80 ? C.red : p >= 50 ? C.amber : C.green;
   function fmtReset(m) {
@@ -173,8 +180,17 @@ const PV = (() => {
       bar(c, 18, y + 36, 204, 12, pct, pctColor(pct));
       tx(c, `Resets in ${fmtReset(reset)}`, 18, y + 53, F.s14, C.dim);
     };
-    card(44, 'Current', d.s, d.sr);
-    card(124, 'Weekly', d.w, d.wr);
+    if (!d.weekly) {
+      card(44, 'Current', d.s, d.sr);
+      card(124, 'Weekly', d.w, d.wr);
+    } else if (d.scoped) {
+      card(44, 'This week', d.s, d.sr);
+      card(124, d.scoped.label, d.scoped.pct, d.scoped.reset);
+    } else {                                   // no model limit: the week elapsed (ClawdUi.cpp)
+      card(44, 'This week', d.s, d.sr);
+      const tp = d.sr < 0 || d.sr >= 10080 ? 0 : Math.round(100 * (10080 - d.sr) / 10080);
+      card(124, 'Week elapsed', tp, -1);
+    }
     const ph = Math.floor(now / 160) % SPIN.length;
     tx(c, `${SPIN[ph]} Clauding…`, W / 2, H - 30, F.m16, C.accent, 'center');
   }

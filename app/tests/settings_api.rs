@@ -677,6 +677,35 @@ async fn the_bundle_is_offered_installed_with_its_packs_and_style() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn the_style_refresh_after_an_install_retries_a_refused_upload() {
+    let tc = TempConfig::new();
+    let bundle = full_bundle(&tc, 6, 100);
+    let rig = Build::new().temp(tc).heap(heap_v5()).bundle(bundle).build();
+    rig.clock.set_after(with(
+        heap_v5(),
+        json!({"fwSeq": 6, "pakCrc": "", "deskCrc": "", "pak": 0, "desk": 0, "uptime": 0}),
+    ));
+    rig.clock.fail_styles(1); // just restarted, busy with the tray's data
+    assert_eq!(
+        update_on(&rig.bridge, &[Value::Null, Value::Null])
+            .await
+            .unwrap()["ok"],
+        true
+    );
+    let j = wait_job(&rig.bridge).await;
+    assert_eq!(
+        (j["done"].clone(), j["error"].clone()),
+        (json!(true), json!("")),
+        "{j}"
+    );
+    assert_eq!(
+        rig.clock.styles().len(),
+        1,
+        "synth re-sent on the second try"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn newer_remote_packs_replace_the_bundled_ones_and_errors_show() {
     let tc = TempConfig::new();
     let bundle = full_bundle(&tc, 2, 100);

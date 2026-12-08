@@ -47,52 +47,62 @@ let tab = 'display';
 let live = { exact: false, frames: {}, payload: null, sentAt: null, now: 0 };   // api.usage_preview()
 let busy = false;      // a request or the firmware update is running
 let style = 'classic'; // the usage screen style picked: 'classic' or a bundled pack id (/api/style)
+// A plan without a 5-hour window (payload lay "wk") on a clock from before fwSeq 10: the app
+// sends the week on both cards so the numbers are right, but the cards keep their old names.
+const WEEKLY_OLD = 'Gói Claude của bạn không còn giới hạn 5 giờ. Đồng hồ đang hiện số tuần ở cả hai thẻ (nhãn cũ Current / Weekly). Cập nhật firmware (tab Cập nhật) để thấy “This week” và giới hạn theo model.';
+let weeklyShown = false;
+function weeklyOld() {
+  const h = (S && S.heap) || {};
+  return Boolean(live.payload && live.payload.lay === 'wk' && h.version && (h.fwSeq || 0) < 10);
+}
 // Hover text for each style ("Hiện tại" is the classic screen; names on the clock stay English).
+// "Giới hạn chính" is the 5-hour window, or the week on a plan without one; "giới hạn thứ hai"
+// the week, or then the model-scoped weekly limit (e.g. Fable).
 const STYLE_DESC = {
-  classic:'Hai thẻ Current / Weekly và dòng trạng thái.',
+  classic:'Hai thẻ (Current / Weekly, hoặc This week / model khi gói không có 5 giờ) và dòng trạng thái.',
   gameboy:'Bốn tông xanh lá kiểu máy chơi game cầm tay.',
   synth:'Mặt trời neon, lưới chạy về chân trời.',
   paper:'Trang báo giấy, chữ có chân, tít in đậm.',
   blueprint:'Bản vẽ kỹ thuật, nét trắng trên nền xanh.',
   pastel:'Màu kẹo nhạt, Clawd nhún nhảy.',
   onebit:'Đen trắng 1-bit, chữ gõ từng ký tự.',
-  ambercrt:'Màn hình CRT màu hổ phách, vòng 24 ô cho phiên 5 giờ.',
+  ambercrt:'Màn hình CRT màu hổ phách, vòng 24 ô cho giới hạn chính.',
   vt100tui:'Terminal VT100 xanh lá, thanh tiến độ kiểu htop.',
   mac84:'Hai cửa sổ Macintosh 1984 đen trắng trên nền gạch chéo.',
   win95:'Hộp thoại Windows 95, thanh tiến độ dạng khối.',
   biossetup:'Màn hình cài đặt BIOS nền xanh, Clawd ở khung trợ giúp.',
-  c64:'Commodore 64, Clawd đi sang phải khi phiên đầy dần.',
+  c64:'Commodore 64, Clawd đi sang phải khi giới hạn chính đầy dần.',
   zxspec:'ZX Spectrum, cột ô màu cầu vồng, viền đổi màu theo trạng thái.',
   casiolcd:'Đồng hồ Casio LCD, chữ số đè lên vạch 8 mờ.',
   calc:'Máy tính bỏ túi, số lớn trên màn LCD.',
   hifivfd:'Màn VFD dàn hi-fi, hai cột đo và phổ âm.',
-  tetris:'Tetris: chồng khối cao dần theo mức dùng 5 giờ.',
+  tetris:'Tetris: chồng khối cao dần theo mức dùng chính.',
   pinballdmd:'Pinball: số lớn trên bảng chấm điểm DMD.',
-  pacmaze:'Pac-Man: Clawd ăn dần chấm trong mê cung, chấm còn lại là phần 5 giờ còn lại.',
-  jrpgstatus:'Bảng trạng thái JRPG, hai thanh máu cho 5 giờ và tuần.',
+  pacmaze:'Pac-Man: Clawd ăn dần chấm trong mê cung, chấm còn lại là phần còn lại của giới hạn chính.',
+  jrpgstatus:'Bảng trạng thái JRPG, hai thanh máu cho hai giới hạn.',
   hiscore:'Bảng điểm cao arcade, xếp hạng và dòng chữ nhấp nháy.',
-  invaders:'Space Invaders: số kẻ địch bị bắn là mức dùng 5 giờ, pháo của Clawd chạy theo tuần.',
-  eggpet:'Thú ảo hình trứng: Clawd là con thú, hai cột đo 5 giờ và tuần.',
-  platformer:'Màn chơi đi cảnh: Clawd chạy tới lá cờ là lúc phiên 5 giờ reset.',
-  chessclock:'Đồng hồ cờ vua, hai mặt cho 5 giờ và tuần, kim chạy theo mức dùng.',
-  racinghud:'HUD đua xe: đồng hồ 20 vạch cho 5 giờ, hàng đèn chuyển số cho tuần.',
-  vumeter:'Đồng hồ VU analog, kim chỉ mức dùng 5 giờ.',
+  invaders:'Space Invaders: số kẻ địch bị bắn là mức dùng chính, pháo của Clawd chạy theo giới hạn thứ hai.',
+  eggpet:'Thú ảo hình trứng: Clawd là con thú, hai cột đo cho hai giới hạn.',
+  platformer:'Màn chơi đi cảnh: Clawd chạy tới lá cờ là lúc giới hạn chính reset.',
+  chessclock:'Đồng hồ cờ vua, hai mặt cho hai giới hạn, kim chạy theo mức dùng.',
+  racinghud:'HUD đua xe: đồng hồ 20 vạch cho giới hạn chính, hàng đèn chuyển số cho giới hạn thứ hai.',
+  vumeter:'Đồng hồ VU analog, kim chỉ mức dùng chính.',
   scope:'Máy hiện sóng: đường vẽ tới con trỏ NOW là thời gian đã trôi.',
-  pfd:'Màn bay PFD, hai thang đo dọc cho 5 giờ và tuần.',
-  fuel:'Đồng hồ xăng ô tô: vòng E–F là phần 5 giờ còn lại.',
+  pfd:'Màn bay PFD, hai thang đo dọc cho hai giới hạn.',
+  fuel:'Đồng hồ xăng ô tô: vòng E–F là phần còn lại của giới hạn chính.',
   monitor:'Máy theo dõi bệnh nhân: sóng bên trái, ô chỉ số bên phải.',
   rack:'Tủ rack máy chủ, mỗi tầng một thanh đèn trạng thái.',
-  weather:'Trạm thời tiết: số lớn kiểu chữ có chân, biểu tượng dự báo, áp kế cho tuần.',
+  weather:'Trạm thời tiết: số lớn kiểu chữ có chân, biểu tượng dự báo, áp kế cho giới hạn thứ hai.',
   powerbank:'Pin dự phòng: hai viên pin vơi dần khi dùng nhiều.',
-  lab:'Dụng cụ thí nghiệm: cốc là 5 giờ, ống nghiệm là tuần, mực nước là mức dùng.',
-  sonar:'Màn sonar: Clawd là mục tiêu tiến vào tâm khi phiên 5 giờ đầy lên.',
+  lab:'Dụng cụ thí nghiệm: cốc là giới hạn chính, ống nghiệm là giới hạn thứ hai, mực nước là mức dùng.',
+  sonar:'Màn sonar: Clawd là mục tiêu tiến vào tâm khi giới hạn chính đầy lên.',
   hairline:'Tối giản nét mảnh: hai con số, đường kẻ mảnh, nhiều khoảng trắng.',
   widget:'Widget điện thoại: một thẻ rộng và hai thẻ nhỏ trên nền xám nhạt.',
   tonal:'Material tonal: hai thanh viên thuốc dày, nút Clawd tròn.',
   brutal:'Neo-brutalist: khối đen cứng, màu phẳng, dòng chữ chạy.',
   soft:'Soft UI: vòng tròn nổi, tâm lõm, viền sáng tối 1 px.',
-  oled:'OLED đen: hai thanh mỏng cho mức dùng và thời gian, Clawd đi trên thanh 5 giờ.',
-  ink:'Máy đọc sách mực điện tử: trang sách, số lớn chữ có chân, tiến độ tuần kiểu Kindle.',
+  oled:'OLED đen: hai thanh mỏng cho mức dùng và thời gian, Clawd đi trên thanh giới hạn chính.',
+  ink:'Máy đọc sách mực điện tử: trang sách, số lớn chữ có chân, tiến độ giới hạn thứ hai kiểu Kindle.',
   tufte:'Tufte: các dải chấm có chú thích, mỗi giá trị một chấm, vạch là thời gian đã trôi.',
   frost:'Kính mờ: thẻ kính xếp lớp trên nền hoàng hôn 4 dải.',
   bigtype:'Chữ khổng lồ: hai chữ số bo tròn chiếm gần hết màn hình.',
@@ -223,6 +233,7 @@ async function refreshLive() {
     }
   } catch (err) { console.warn('usage_preview failed; keeping the last frame', err); }
   renderConn();
+  if (weeklyOld() !== weeklyShown) { weeklyShown = weeklyOld(); renderGallery(); renderUpdate(); }
   paintPreview(performance.now());
 }
 setInterval(refreshLive, 20000);
@@ -305,7 +316,8 @@ function renderGallery() {
   const need = edit && styleState(style) === 'update';
   const ent = live.payload && live.payload.acct === 'ent' && style !== 'classic';
   $('galNote').textContent = need ? 'Kiểu này cần firmware mới. Bấm “Cập nhật & áp dụng”: app cài firmware đi kèm (khoảng 1 phút), rồi bật kiểu này.'
-    : ent ? 'Tài khoản Enterprise không có giới hạn 5 giờ / tuần nên đồng hồ vẫn hiện kiểu “Hiện tại”.' : '';
+    : ent ? 'Tài khoản Enterprise không có giới hạn 5 giờ / tuần nên đồng hồ vẫn hiện kiểu “Hiện tại”.'
+    : weeklyOld() ? WEEKLY_OLD : '';
 }
 // The WiFi tab: "Đã lưu" (edit.wifi) above "Mạng quanh đây" (the clock's own scan, run when
 // the tab opens). The clock joins the strongest saved network it hears, so there is no order
@@ -498,6 +510,7 @@ function renderUpdate() {
     none: 'Bản app này không kèm firmware cho đồng hồ.',
     incompatible: 'Đồng hồ này không chạy firmware Clawd nên app không cập nhật được.',
   }[st] || '';
+  if (weeklyOld()) $('fwText').textContent += ' ' + WEEKLY_OLD;
   const fwTodo = st === 'available' || st === 'packs';
   $('fwBtn').classList.toggle('hide', !fwTodo);      // nothing to install: no greyed-out "Update"
   $('fwBtn').disabled = busy || !fwTodo || !S || !S.ok;

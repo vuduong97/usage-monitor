@@ -79,6 +79,7 @@ struct ClockState {
     styles: Mutex<Vec<Vec<u8>>>,
     packs: Mutex<Vec<String>>,
     style_crc: Mutex<String>,
+    style_fails: AtomicUsize,
     pak: Mutex<Option<Vec<u8>>>,
     uploads: AtomicUsize,
     pak_reads: AtomicUsize,
@@ -176,6 +177,13 @@ impl ClockState {
                 )
             }
             ("POST", "/api/style") => {
+                if self
+                    .style_fails
+                    .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1))
+                    .is_ok()
+                {
+                    return FakeResponse::status(503); // busy: the tray re-sends its data
+                }
                 let Some(pack) = multipart_file(&req.body) else {
                     return FakeResponse::text(400, "no file part");
                 };
@@ -241,6 +249,7 @@ impl FakeClock {
             styles: Mutex::default(),
             packs: Mutex::default(),
             style_crc: Mutex::default(),
+            style_fails: AtomicUsize::new(0),
             pak: Mutex::new(None),
             uploads: AtomicUsize::new(0),
             pak_reads: AtomicUsize::new(0),
@@ -313,6 +322,11 @@ impl FakeClock {
 
     pub fn set_pak(&self, pak: Option<Vec<u8>>) {
         *self.st.pak.lock().unwrap() = pak;
+    }
+
+    /// The next `n` style uploads fail (HTTP 503).
+    pub fn fail_styles(&self, n: usize) {
+        self.st.style_fails.store(n, Ordering::SeqCst);
     }
 
     pub fn set_style_crc(&self, crc: &str) {

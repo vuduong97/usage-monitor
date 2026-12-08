@@ -162,6 +162,7 @@ async fn install(b: &Bridge, changes: &Value, style: Option<&str>) -> Result<(),
         .ok_or_else(|| UpdateFailure::Other("no firmware to install".into()))?;
     let need = if style.is_some() { src.style_api } else { 0 };
     let api = b.api();
+    let before = firmware::clock_style(&b.data().heap);
     let heap = ota::install_bundle(&*api, &src, changes, need, &opts)
         .await
         .map_err(UpdateFailure::Clock)?;
@@ -180,7 +181,7 @@ async fn install(b: &Bridge, changes: &Value, style: Option<&str>) -> Result<(),
                 StyleError::Pack(e) => UpdateFailure::Other(e),
             })?;
         }
-        _ => refresh_style(b, &src).await,
+        _ => refresh_style(b, &src, &before).await,
     }
     if let Ok(cfg) = api.config().await {
         b.data().cfg = cfg;
@@ -191,24 +192,62 @@ async fn install(b: &Bridge, changes: &Value, style: Option<&str>) -> Result<(),
 }
 
 /// `_refresh_style(src)`: the clock's style pack, re-sent when the packs shown carry a different
-/// build of it. Failures are not the install's.
-async fn refresh_style(b: &Bridge, src: &Bundle) {
-    let id = firmware::clock_style(&b.data().heap);
+/// build of it. Failures are not the install's, but they are logged and retried: the clock has
+/// just restarted and the tray re-sends its data at the same time (one client at a time), and a
+/// pack left from the old firmware names the windows wrong (a 5-hour label on the week).
+/// `before`: the pack the clock showed before the install, for a clock that names none yet
+/// (an older image attaches its pack only once the usage screen starts).
+async fn refresh_style(b: &Bridge, src: &Bundle, before: &str) {
+    let mut id = firmware::clock_style(&b.data().heap);
     if id.is_empty() {
+        id = before.to_owned();
+    }
+    if id.is_empty() {
+        tracing::info!("style refresh: the clock shows the classic screen");
         return;
     }
     let Some(pack) = src.styles.iter().find(|p| p.id == id) else {
+        tracing::info!("style refresh: {id} is not among the packs shown");
         return;
     };
-    let Ok(on_clock) = b.api().style().await else {
-        return;
-    };
-    let crc = on_clock
-        .get("crc")
-        .and_then(Value::as_str)
-        .unwrap_or_default();
-    if crc != format!("{:08x}", pack.crc) {
+    let want = format!("{:08x}", pack.crc);
+    for attempt in 1..=STYLE_TRIES {
+        if attempt > 1 {
+            tokio::time::sleep(STYLE_RETRY_GAP).await;
+        }
+        let on_clock = match b.api().style().await {
+            Ok(v) => v,
+            Err(e) => {
+                tracing::warn!(
+                    "style refresh: cannot read the clock's pack ({attempt}/{STYLE_TRIES}): {e:?}"
+                );
+                continue;
+            }
+        };
+        let crc = on_clock
+            .get("crc")
+            .and_then(Value::as_str)
+            .unwrap_or_default();
+        if crc == want {
+            tracing::info!("style refresh: {id} is current ({crc})");
+            return;
+        }
         job_set(b, "step", json!("style"));
-        let _ = b.apply_style(&id).await;
+        match b.apply_style(&id).await {
+            Ok(()) => {
+                tracing::info!("style refresh: sent {id} ({crc} -> {want})");
+                return;
+            }
+            Err(e) => {
+                let why = match e {
+                    StyleError::Clock(e) => format!("{e:?}"),
+                    StyleError::Pack(e) => e,
+                };
+                tracing::warn!("style refresh: {id} not sent ({attempt}/{STYLE_TRIES}): {why}");
+            }
+        }
     }
 }
+
+const STYLE_TRIES: u32 = 3;
+const STYLE_RETRY_GAP: Duration = Duration::from_secs(3);

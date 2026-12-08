@@ -66,8 +66,10 @@ impl StylePack {
 
 /// `firmware.STYLE_MAGIC`.
 pub const STYLE_MAGIC: &[u8; 4] = b"CSTY";
-/// `firmware.STYLE_MAX`: the pack compiler's cap.
-pub const STYLE_MAX: usize = 20_480;
+/// `firmware.STYLE_MAX`: the pack compiler's cap (`MAX_PACK` in clock/firmware/tools/style/
+/// build.js; 22 KB since style API 3's `{l2}` glyphs, the clock takes 32 KB). One pack over it
+/// and [`load_styles`] drops the whole set.
+pub const STYLE_MAX: usize = 22_528;
 
 /// `firmware.STYLE_ID.fullmatch(id)`: `[a-z0-9_-]{1,15}`.
 pub fn is_valid_style_id(id: &str) -> bool {
@@ -355,6 +357,19 @@ pub fn style_state(heap: &Value, bundle: Option<&Bundle>) -> &'static str {
 mod tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn the_style_packs_in_the_repo_all_load() {
+        // what tools/bundle_firmware.py ships: a pack over STYLE_MAX would drop them all
+        let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../clock/firmware/styles");
+        let index: Value =
+            serde_json::from_str(&std::fs::read_to_string(dir.join("index.json")).unwrap())
+                .unwrap();
+        let api = u32::try_from(index["api"].as_u64().unwrap()).unwrap();
+        let n = index["styles"].as_array().unwrap().len();
+        assert!(n > 0);
+        assert_eq!(load_styles(&dir, api).len(), n);
+    }
 
     fn pack(sid: &str) -> Vec<u8> {
         let mut rest = sid.as_bytes().to_vec();
