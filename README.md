@@ -171,10 +171,17 @@ cargo run -p clawd-app                                   # tray từ mã nguồn
 cargo run -p clawd-app -- run                            # chạy không giao diện, log ra terminal
 cargo run -p clawd-app -- find                           # liệt kê đồng hồ trong mạng
 cargo run -p clawd-app -- settings                       # mở cửa sổ cài đặt (trang ở app/ui/)
+cargo dev                                                # cửa sổ cài đặt ở chế độ dev: lưu file trong app/ui/ là tự tải lại
 sh tools/build_clock.sh                               # firmware (clock/, cần PlatformIO) + bộ vẽ màn hình -> build/
 sh packaging/build_mac.sh                             # build Clawd.app + .zip + .dmg (trên Mac), kèm build/firmware + build/renderer
 ./packaging/build_windows.ps1                         # build bộ cài .exe (trên Windows, cần Inno Setup 6)
 ```
+
+`cargo dev` (alias trong `.cargo/config.toml`) chạy `cargo tauri dev` cho riêng cửa sổ cài đặt:
+lưu file trong `app/ui/` là cửa sổ tự tải lại, sửa Rust thì tự build lại và mở lại. Chạy được song
+song với Clawd đã cài, nhưng vẫn đọc/ghi cấu hình thật và nói chuyện với đồng hồ thật. Cần cài
+`tauri-cli` một lần: `cargo install tauri-cli --version "~2.12" --locked` (bản 2.13 trở lên cần
+rustc mới hơn `rust-version` của workspace).
 
 Phát hành: đặt `version` trong `Cargo.toml` (`[workspace.package]`) **và**
 `app/tauri.conf.json` (hai nơi phải giống nhau và giống tag; `cargo update --workspace`

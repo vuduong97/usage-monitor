@@ -1,0 +1,6 @@
+[alias]
+# `cargo dev`: the settings window in Tauri dev mode. Saving a file in app/ui/ reloads the
+# window; editing Rust rebuilds and relaunches it. Needs tauri-cli 2.12 once per machine
+# (2.13+ needs a newer rustc than the workspace's rust-version):
+#   cargo install tauri-cli --version "~2.12" --locked
+dev = "tauri dev -- -- settings"

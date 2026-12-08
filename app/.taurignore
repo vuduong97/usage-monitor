@@ -1,0 +1,3 @@
+# `cargo tauri dev` (`cargo dev`): the built-in dev server already reloads the page when
+# app/ui/ changes; without this line the CLI also relaunches the whole app on every save.
+ui/
