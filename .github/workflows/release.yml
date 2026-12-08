@@ -239,7 +239,7 @@ jobs:
         # Intel runner took ~45 min). A 0.2.0 on Intel stays at 0.2.0: its
         # updater finds no x86_64 file and offers nothing.
         include:
-          - runner: macos-14          # Apple silicon
+          - runner: macos-15          # Apple silicon (macos-14 retired 2026-12)
             arch: arm64
     runs-on: ${{ matrix.runner }}
     environment: release

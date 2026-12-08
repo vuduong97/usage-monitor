@@ -143,7 +143,7 @@ cat clawd-minisign.pub                                       # 2nd line = the pu
 ## What no one has verified yet (needs a Windows VM, a Mac, or the real runners)
 
 `iscc` on the script, the installer size, notarization, `minisign` in CI, the runner labels
-(`macos-14` = arm64; `build_mac.sh` fails if `uname -m` disagrees),
+(`macos-15` = arm64; `build_mac.sh` fails if `uname -m` disagrees),
 `cargo install tauri-cli` and `cargo tauri build --bundles app` on macOS. Check list for phase 14:
 
 * Install over 0.1.4 in a clean Windows VM: same folder, one Add/Remove Programs entry,
