@@ -2306,6 +2306,609 @@
         "error": "UsageNotApplicable",
         "message": "no five_hour window"
       }
+    },
+    {
+      "name": "weekly only: Fable scoped limit (Max Ultra, 2026-12)",
+      "body": {
+        "five_hour": null,
+        "seven_day": {
+          "utilization": 27.0,
+          "utilization_precise": 26.1,
+          "resets_at": "2026-10-17T10:00:00.287315+00:00",
+          "limit_dollars": null,
+          "used_dollars": null,
+          "remaining_dollars": null,
+          "locked_reason": null
+        },
+        "seven_day_opus": null,
+        "seven_day_sonnet": null,
+        "extra_usage": {
+          "is_enabled": false,
+          "utilization": null
+        },
+        "limits": [
+          {
+            "kind": "weekly_all",
+            "group": "weekly",
+            "percent": 27,
+            "severity": "normal",
+            "resets_at": "2026-10-17T10:00:00.287315+00:00",
+            "scope": null,
+            "is_active": true,
+            "percent_precise": 26.1
+          },
+          {
+            "kind": "weekly_scoped",
+            "group": "weekly",
+            "percent": 0,
+            "severity": "normal",
+            "resets_at": "2026-10-17T10:00:00+00:00",
+            "scope": {
+              "model": {
+                "id": null,
+                "display_name": "Fable"
+              },
+              "surface": null
+            },
+            "is_active": false,
+            "percent_precise": 0.0
+          }
+        ],
+        "weekly_scoped_shares": [
+          {
+            "limit_index": 1,
+            "used_percent_of_weekly": 0,
+            "allowance_percent_of_weekly": 50
+          }
+        ]
+      },
+      "result": {
+        "value": {
+          "s": 26,
+          "sr": 8660,
+          "w": 26,
+          "wr": 8660,
+          "lay": "wk",
+          "w2": 0,
+          "w2r": 8660,
+          "l2": "Fable",
+          "w2cap": 50,
+          "st": "allowed",
+          "acct": "pro",
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "weekly only: no scoped limit",
+      "body": {
+        "five_hour": null,
+        "seven_day": {
+          "utilization": 27.0,
+          "utilization_precise": 26.1,
+          "resets_at": "2026-10-17T10:00:00.287315+00:00",
+          "limit_dollars": null,
+          "used_dollars": null,
+          "remaining_dollars": null,
+          "locked_reason": null
+        },
+        "seven_day_opus": null,
+        "seven_day_sonnet": null,
+        "extra_usage": {
+          "is_enabled": false,
+          "utilization": null
+        },
+        "limits": [
+          {
+            "kind": "weekly_all",
+            "group": "weekly",
+            "percent": 27,
+            "severity": "normal",
+            "resets_at": "2026-10-17T10:00:00.287315+00:00",
+            "scope": null,
+            "is_active": true,
+            "percent_precise": 26.1
+          }
+        ]
+      },
+      "result": {
+        "value": {
+          "s": 26,
+          "sr": 8660,
+          "w": 26,
+          "wr": 8660,
+          "lay": "wk",
+          "st": "allowed",
+          "acct": "pro",
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "weekly only: the most used scoped limit, name cut to 6",
+      "body": {
+        "five_hour": null,
+        "seven_day": {
+          "utilization": 27.0,
+          "utilization_precise": 26.1,
+          "resets_at": "2026-10-17T10:00:00.287315+00:00",
+          "limit_dollars": null,
+          "used_dollars": null,
+          "remaining_dollars": null,
+          "locked_reason": null
+        },
+        "seven_day_opus": null,
+        "seven_day_sonnet": null,
+        "extra_usage": {
+          "is_enabled": false,
+          "utilization": null
+        },
+        "limits": [
+          {
+            "kind": "weekly_all",
+            "group": "weekly",
+            "percent": 27,
+            "severity": "normal",
+            "resets_at": "2026-10-17T10:00:00.287315+00:00",
+            "scope": null,
+            "is_active": true,
+            "percent_precise": 26.1
+          },
+          {
+            "kind": "weekly_scoped",
+            "group": "weekly",
+            "percent": 13,
+            "severity": "normal",
+            "resets_at": "2026-10-17T10:00:00+00:00",
+            "scope": {
+              "model": {
+                "id": null,
+                "display_name": "Opus"
+              },
+              "surface": null
+            },
+            "is_active": false,
+            "percent_precise": 12.5
+          },
+          {
+            "kind": "weekly_scoped",
+            "group": "weekly",
+            "percent": 40,
+            "severity": "normal",
+            "resets_at": "2026-10-12T10:00:00+00:00",
+            "scope": {
+              "model": {
+                "id": null,
+                "display_name": "Sonnet Ultra"
+              },
+              "surface": null
+            },
+            "is_active": false,
+            "percent_precise": 40.2
+          }
+        ],
+        "weekly_scoped_shares": [
+          {
+            "limit_index": 1,
+            "allowance_percent_of_weekly": 50
+          },
+          {
+            "limit_index": 2,
+            "allowance_percent_of_weekly": 30
+          }
+        ]
+      },
+      "result": {
+        "value": {
+          "s": 26,
+          "sr": 8660,
+          "w": 26,
+          "wr": 8660,
+          "lay": "wk",
+          "w2": 40,
+          "w2r": 1460,
+          "l2": "Sonnet",
+          "w2cap": 30,
+          "st": "allowed",
+          "acct": "pro",
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "weekly only: scoped without share or name",
+      "body": {
+        "five_hour": null,
+        "seven_day": {
+          "utilization": 27.0,
+          "utilization_precise": 26.1,
+          "resets_at": "2026-10-17T10:00:00.287315+00:00",
+          "limit_dollars": null,
+          "used_dollars": null,
+          "remaining_dollars": null,
+          "locked_reason": null
+        },
+        "seven_day_opus": null,
+        "seven_day_sonnet": null,
+        "extra_usage": {
+          "is_enabled": false,
+          "utilization": null
+        },
+        "limits": [
+          {
+            "kind": "weekly_all",
+            "group": "weekly",
+            "percent": 27,
+            "severity": "normal",
+            "resets_at": "2026-10-17T10:00:00.287315+00:00",
+            "scope": null,
+            "is_active": true,
+            "percent_precise": 26.1
+          },
+          {
+            "kind": "weekly_scoped",
+            "group": "weekly",
+            "percent": 5,
+            "severity": "normal",
+            "resets_at": null,
+            "scope": null
+          }
+        ]
+      },
+      "result": {
+        "value": {
+          "s": 26,
+          "sr": 8660,
+          "w": 26,
+          "wr": 8660,
+          "lay": "wk",
+          "w2": 5,
+          "w2r": 0,
+          "l2": "Model",
+          "st": "allowed",
+          "acct": "pro",
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "weekly only: accented name folded",
+      "body": {
+        "five_hour": null,
+        "seven_day": {
+          "utilization": 27.0,
+          "utilization_precise": 26.1,
+          "resets_at": "2026-10-17T10:00:00.287315+00:00",
+          "limit_dollars": null,
+          "used_dollars": null,
+          "remaining_dollars": null,
+          "locked_reason": null
+        },
+        "seven_day_opus": null,
+        "seven_day_sonnet": null,
+        "extra_usage": {
+          "is_enabled": false,
+          "utilization": null
+        },
+        "limits": [
+          {
+            "kind": "weekly_all",
+            "group": "weekly",
+            "percent": 27,
+            "severity": "normal",
+            "resets_at": "2026-10-17T10:00:00.287315+00:00",
+            "scope": null,
+            "is_active": true,
+            "percent_precise": 26.1
+          },
+          {
+            "kind": "weekly_scoped",
+            "group": "weekly",
+            "percent": 3,
+            "severity": "normal",
+            "resets_at": "2026-10-17T10:00:00+00:00",
+            "scope": {
+              "model": {
+                "id": null,
+                "display_name": "Fáble"
+              },
+              "surface": null
+            },
+            "is_active": false,
+            "percent_precise": 3.4
+          }
+        ]
+      },
+      "result": {
+        "value": {
+          "s": 26,
+          "sr": 8660,
+          "w": 26,
+          "wr": 8660,
+          "lay": "wk",
+          "w2": 3,
+          "w2r": 8660,
+          "l2": "Fable",
+          "st": "allowed",
+          "acct": "pro",
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "weekly only: warning severity",
+      "body": {
+        "five_hour": null,
+        "seven_day": {
+          "utilization": 27.0,
+          "utilization_precise": 26.1,
+          "resets_at": "2026-10-17T10:00:00.287315+00:00",
+          "limit_dollars": null,
+          "used_dollars": null,
+          "remaining_dollars": null,
+          "locked_reason": null
+        },
+        "seven_day_opus": null,
+        "seven_day_sonnet": null,
+        "extra_usage": {
+          "is_enabled": false,
+          "utilization": null
+        },
+        "limits": [
+          {
+            "kind": "weekly_all",
+            "group": "weekly",
+            "percent": 27,
+            "severity": "warning",
+            "resets_at": "2026-10-17T10:00:00.287315+00:00",
+            "scope": null,
+            "is_active": true,
+            "percent_precise": 26.1
+          }
+        ]
+      },
+      "result": {
+        "value": {
+          "s": 26,
+          "sr": 8660,
+          "w": 26,
+          "wr": 8660,
+          "lay": "wk",
+          "st": "allowed_warning",
+          "acct": "pro",
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "weekly only: scoped warning",
+      "body": {
+        "five_hour": null,
+        "seven_day": {
+          "utilization": 27.0,
+          "utilization_precise": 26.1,
+          "resets_at": "2026-10-17T10:00:00.287315+00:00",
+          "limit_dollars": null,
+          "used_dollars": null,
+          "remaining_dollars": null,
+          "locked_reason": null
+        },
+        "seven_day_opus": null,
+        "seven_day_sonnet": null,
+        "extra_usage": {
+          "is_enabled": false,
+          "utilization": null
+        },
+        "limits": [
+          {
+            "kind": "weekly_all",
+            "group": "weekly",
+            "percent": 27,
+            "severity": "normal",
+            "resets_at": "2026-10-17T10:00:00.287315+00:00",
+            "scope": null,
+            "is_active": true,
+            "percent_precise": 26.1
+          },
+          {
+            "kind": "weekly_scoped",
+            "group": "weekly",
+            "percent": 90,
+            "severity": "critical",
+            "resets_at": "2026-10-17T10:00:00+00:00",
+            "scope": {
+              "model": {
+                "id": null,
+                "display_name": "Fable"
+              },
+              "surface": null
+            },
+            "is_active": false,
+            "percent_precise": 90.0
+          }
+        ]
+      },
+      "result": {
+        "value": {
+          "s": 26,
+          "sr": 8660,
+          "w": 26,
+          "wr": 8660,
+          "lay": "wk",
+          "w2": 90,
+          "w2r": 8660,
+          "l2": "Fable",
+          "st": "allowed_warning",
+          "acct": "pro",
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "weekly only: locked",
+      "body": {
+        "five_hour": null,
+        "seven_day": {
+          "utilization": 100.0,
+          "resets_at": "2026-10-17T10:00:00.287315+00:00",
+          "locked_reason": "weekly_limit"
+        },
+        "seven_day_opus": null,
+        "seven_day_sonnet": null,
+        "extra_usage": {
+          "is_enabled": false,
+          "utilization": null
+        },
+        "limits": [
+          {
+            "kind": "weekly_all",
+            "group": "weekly",
+            "percent": 27,
+            "severity": "normal",
+            "resets_at": "2026-10-17T10:00:00.287315+00:00",
+            "scope": null,
+            "is_active": true,
+            "percent_precise": 26.1
+          }
+        ]
+      },
+      "result": {
+        "value": {
+          "s": 100,
+          "sr": 8660,
+          "w": 100,
+          "wr": 8660,
+          "lay": "wk",
+          "st": "rejected",
+          "acct": "pro",
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "weekly only: no utilization_precise",
+      "body": {
+        "five_hour": null,
+        "seven_day": {
+          "utilization": 7.5,
+          "resets_at": "2026-10-17T10:00:00.287315+00:00"
+        },
+        "seven_day_opus": null,
+        "seven_day_sonnet": null,
+        "extra_usage": {
+          "is_enabled": false,
+          "utilization": null
+        },
+        "limits": []
+      },
+      "result": {
+        "value": {
+          "s": 8,
+          "sr": 8660,
+          "w": 8,
+          "wr": 8660,
+          "lay": "wk",
+          "st": "allowed",
+          "acct": "pro",
+          "ok": true
+        }
+      }
+    },
+    {
+      "name": "weekly only: utilization null",
+      "body": {
+        "five_hour": null,
+        "seven_day": {
+          "utilization": null,
+          "resets_at": "2026-10-17T10:00:00.287315+00:00"
+        },
+        "seven_day_opus": null,
+        "seven_day_sonnet": null,
+        "extra_usage": {
+          "is_enabled": false,
+          "utilization": null
+        },
+        "limits": [
+          {
+            "kind": "weekly_all",
+            "group": "weekly",
+            "percent": 27,
+            "severity": "normal",
+            "resets_at": "2026-10-17T10:00:00.287315+00:00",
+            "scope": null,
+            "is_active": true,
+            "percent_precise": 26.1
+          }
+        ]
+      },
+      "result": {
+        "error": "UsageNotApplicable",
+        "message": "no five_hour window"
+      }
+    },
+    {
+      "name": "weekly only: name keeps letters, digits, space, '-'",
+      "body": {
+        "five_hour": null,
+        "seven_day": {
+          "utilization": 27.0,
+          "utilization_precise": 26.1,
+          "resets_at": "2026-10-17T10:00:00.287315+00:00",
+          "limit_dollars": null,
+          "used_dollars": null,
+          "remaining_dollars": null,
+          "locked_reason": null
+        },
+        "seven_day_opus": null,
+        "seven_day_sonnet": null,
+        "extra_usage": {
+          "is_enabled": false,
+          "utilization": null
+        },
+        "limits": [
+          {
+            "kind": "weekly_all",
+            "group": "weekly",
+            "percent": 27,
+            "severity": "normal",
+            "resets_at": "2026-10-17T10:00:00.287315+00:00",
+            "scope": null,
+            "is_active": true,
+            "percent_precise": 26.1
+          },
+          {
+            "kind": "weekly_scoped",
+            "group": "weekly",
+            "percent": 3,
+            "severity": "normal",
+            "resets_at": "2026-10-17T10:00:00+00:00",
+            "scope": {
+              "model": {
+                "id": null,
+                "display_name": "Op.us/4"
+              },
+              "surface": null
+            },
+            "is_active": false,
+            "percent_precise": 3.4
+          }
+        ]
+      },
+      "result": {
+        "value": {
+          "s": 26,
+          "sr": 8660,
+          "w": 26,
+          "wr": 8660,
+          "lay": "wk",
+          "w2": 3,
+          "w2r": 8660,
+          "l2": "Opus4",
+          "st": "allowed",
+          "acct": "pro",
+          "ok": true
+        }
+      }
     }
   ]
 }

@@ -121,6 +121,19 @@ pub fn view(snap: &Status, now: f64) -> PopoverView {
                     when,
                     gone,
                 ));
+            } else if p.get("lay").and_then(Value::as_str) == Some("wk") {
+                // No 5-hour window: the week, then the model-scoped weekly limit if any.
+                rows.push(row(
+                    "Tuần",
+                    number(p.get("s")),
+                    number(p.get("sr")),
+                    "",
+                    gone,
+                ));
+                if let Some(pct) = number(p.get("w2")) {
+                    let name = p.get("l2").and_then(Value::as_str).unwrap_or("Model");
+                    rows.push(row(name, Some(pct), number(p.get("w2r")), "", gone));
+                }
             } else {
                 rows.push(row(
                     "Phiên",

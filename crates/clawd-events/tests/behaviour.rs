@@ -306,3 +306,28 @@ fn a_damaged_pet_json_starts_empty_and_a_missing_folder_is_created() {
     assert_eq!(p.turns, 7, "Python int() accepts a numeric string");
     std::fs::remove_dir_all(&dir).unwrap();
 }
+
+#[test]
+fn low_usage_names_the_week_on_the_weekly_layout() {
+    use clawd_contracts::UsagePayload;
+    let low = |payload: Value| {
+        let mut p = Pet::with_parts(
+            PetConfig::default(),
+            None,
+            at(14, 0, 11),
+            Box::new(SystemRng::seeded(1)),
+        );
+        let usage = UsagePayload::from(payload.as_object().unwrap().clone());
+        p.observe(T0, Some(1.0), Some(&usage));
+        p.moment(T0).map(|v| v.text)
+    };
+    assert_eq!(
+        low(json!({"s": 85, "sr": 90, "w": 40, "wr": 900, "ok": true})).as_deref(),
+        Some("Session 85%")
+    );
+    assert_eq!(
+        low(json!({"s": 85, "sr": 900, "w": 85, "wr": 900, "lay": "wk", "ok": true})).as_deref(),
+        Some("Week 85%")
+    );
+    assert_eq!(low(json!({"s": 30, "lay": "wk", "ok": true})), None);
+}

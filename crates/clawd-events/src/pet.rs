@@ -282,7 +282,13 @@ impl Pet {
             && self.moments.is_empty()
         {
             self.last_low = now;
-            self.push("low battery", &format!("Session {}%", pct as i64), 6.0);
+            // the weekly layout (no 5-hour window) carries the week in `s`
+            let what = if usage.get("lay").and_then(Value::as_str) == Some("wk") {
+                "Week"
+            } else {
+                "Session"
+            };
+            self.push("low battery", &format!("{what} {}%", pct as i64), 6.0);
         }
         self.last_pct = Some(pct);
         self.last_reset_min = sr;

@@ -32,6 +32,7 @@ Send every ~60 s. The clock goes back to "no data" if nothing arrives for a whil
 
 ```json
 {"s":42,"sr":166,"w":17,"wr":7626,"st":"allowed","acct":"pro","ok":true,"t":1791798836,"tf":24}
+{"s":26,"sr":4540,"w":26,"wr":4540,"lay":"wk","w2":0,"w2r":4540,"l2":"Fable","w2cap":50,"st":"allowed","acct":"pro","ok":true,"t":1796737192,"tf":24}
 ```
 
 | Key | Meaning |
@@ -49,6 +50,10 @@ Send every ~60 s. The clock goes back to "no data" if nothing arrives for a whil
 | `src` | whose usage: absent = Claude, `codex` = Codex CLI (the cards read "Codex 5h" / "Codex week"); `off` with `ok: false` = the user shows no usage: the time and Clawd, never "No data" (`fwSeq` 7) |
 | `ok` | `false` = "no data" (not logged in / no token); other keys ignored except `t`/`tf` with `src: off` or `why: login`, and the alert line `m`/`x` |
 | `why` | with `ok: false`, why there is no usage: `login` = the Claude login expired. The clock shows its classic screen (time, Clawd, IP) with "Login expired" on the status line, even over a style pack or the splash, until usage comes back (`fwSeq` 7). An older clock ignores it and shows "No data" |
+| `lay` | `wk` = the weekly layout: the plan has no 5-hour window, only weekly limits (Max "Ultra" from 2026-12). `s`/`sr` and `w`/`wr` both carry the week, so an older clock shows the right number on both cards; a clock with `fwSeq` 10 draws "This week" and the model-scoped limit below ("Week elapsed" with pace when there is none) |
+| `w2`, `w2r` | with `lay: wk`: the model-scoped weekly limit the most used (`limits[]` `weekly_scoped`), percent and minutes to its reset |
+| `l2` | with `w2`: its model name (`scope.model.display_name`), ASCII letters, digits, space and `-`, at most 6 characters, e.g. `Fable` |
+| `w2cap` | with `w2`: the share of the weekly limit that model may use, percent (`weekly_scoped_shares`); absent when unknown |
 
 Reply: `200 {"ok":true}`, or `400` for a malformed body.
 

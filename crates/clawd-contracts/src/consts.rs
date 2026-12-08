@@ -54,9 +54,11 @@ pub const MAX_LEASE: f64 = 300.0;
 /// `paths.SCREEN_USAGE`: the clock's `usage.screen` value meaning "Usage" (0 auto, 1 usage, 2 clawd).
 pub const SCREEN_USAGE: i64 = 1;
 /// `paths.PAYLOAD_KEYS`: the keys the clock's `/api/usage` reads. Alerts (`m`, `x`) and the
-/// beep (`b`) are one-shot and never stored.
-pub const PAYLOAD_KEYS: [&str; 11] = [
-    "s", "sr", "w", "wr", "st", "ok", "acct", "tp", "rd", "t", "tf",
+/// beep (`b`) are one-shot and never stored. `lay w2 w2r l2 w2cap`: the weekly layout (no
+/// 5-hour window, `fwSeq` 10).
+pub const PAYLOAD_KEYS: [&str; 16] = [
+    "s", "sr", "w", "wr", "st", "ok", "acct", "tp", "rd", "t", "tf", "lay", "w2", "w2r", "l2",
+    "w2cap",
 ];
 
 // ---- event server (`events.py:46-54`, scout §3) ---------------------------------

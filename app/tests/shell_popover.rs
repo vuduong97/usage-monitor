@@ -122,6 +122,32 @@ fn enterprise_has_one_monthly_bar() {
 }
 
 #[test]
+fn weekly_layout_shows_the_week_and_the_scoped_model() {
+    let names = |p: serde_json::Value| {
+        let s = Status {
+            payload: Some(payload(p)),
+            ..popover_snap()
+        };
+        view(&s, NOW)
+            .rows
+            .into_iter()
+            .map(|r| (r.name, r.pct))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        names(
+            json!({"s": 26, "sr": 4000, "w": 26, "wr": 4000, "lay": "wk", "w2": 3,
+                     "w2r": 4000, "l2": "Fable", "w2cap": 50, "ok": true})
+        ),
+        [("Tuần".to_owned(), 26), ("Fable".to_owned(), 3)]
+    );
+    assert_eq!(
+        names(json!({"s": 26, "sr": 4000, "w": 26, "wr": 4000, "lay": "wk", "ok": true})),
+        [("Tuần".to_owned(), 26)]
+    );
+}
+
+#[test]
 fn the_view_serialises_as_the_page_expects() {
     let v = serde_json::to_value(view(&popover_snap(), NOW)).unwrap();
     assert_eq!(v["state"], "ok");

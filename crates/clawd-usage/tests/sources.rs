@@ -94,6 +94,38 @@ async fn poll_token_falls_back_when_not_applicable() {
 }
 
 #[tokio::test]
+async fn poll_token_weekly_only_account_skips_the_probe() {
+    // Max "Ultra" from 2026-12: no five_hour window, a weekly one and a model-scoped limit.
+    let fx = Fx::new();
+    fx.config("clock = off\n");
+    let mut body = oauth_usage_max();
+    body["five_hour"] = Value::Null;
+    body["seven_day"]["utilization_precise"] = json!(26.1);
+    body["limits"] = json!([
+        {"kind": "weekly_all", "group": "weekly", "percent": 27, "severity": "normal"},
+        {"kind": "weekly_scoped", "group": "weekly", "percent": 4, "severity": "normal",
+         "scope": {"model": {"display_name": "Fable"}}}
+    ]);
+    fx.anthropic.usage_ok(&body).probe_headers(&[
+        ("anthropic-ratelimit-unified-overage-utilization", "0.03"),
+        ("anthropic-ratelimit-unified-status", "allowed"),
+    ]);
+    let payload = poll_token(&fx.env, TOKEN).await.unwrap().unwrap();
+    assert_eq!(
+        (payload.s(), payload.w(), payload.acct()),
+        (Some(26), Some(26), Some("pro"))
+    );
+    assert_eq!(payload.get("lay"), Some(&json!("wk")));
+    assert_eq!(payload.get("l2"), Some(&json!("Fable")));
+    assert_eq!(payload.get("w2"), Some(&json!(4)));
+    assert_eq!(
+        probe_requests(&fx),
+        0,
+        "no Haiku probe when the week is known"
+    );
+}
+
+#[tokio::test]
 async fn poll_token_does_not_fall_back_on_expired_token() {
     let fx = Fx::new();
     fx.anthropic.usage_status(401, "{}");

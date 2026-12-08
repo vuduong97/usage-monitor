@@ -251,9 +251,147 @@ fn window_pct(window: Option<&Value>) -> i64 {
         .map_or(0, |p| p.clamp(0, 100))
 }
 
+/// The longest model name the clock shows for a model-scoped weekly limit (`l2`): its cards
+/// and the style packs' labels are sized for it.
+pub const SCOPED_LABEL_MAX: usize = 6;
+
+/// A window's `*_precise` value when it has one (what claude.ai shows), else the plain one.
+fn precise_pct(obj: &serde_json::Map<String, Value>, precise: &str, plain: &str) -> i64 {
+    let v = obj
+        .get(precise)
+        .filter(|v| v.is_number())
+        .or_else(|| obj.get(plain));
+    py_float(v)
+        .and_then(round_i64)
+        .map_or(0, |p| p.clamp(0, 100))
+}
+
+/// Does any limit of the `limits` list warn (severity other than `normal`)? `kinds`: the
+/// `kind`s that count; with `group_weekly`, any limit of group `weekly` counts too.
+fn limits_warn(body: &serde_json::Map<String, Value>, kinds: &[&str], group_weekly: bool) -> bool {
+    let Some(Value::Array(limits)) = body.get("limits") else {
+        return false;
+    };
+    limits.iter().any(|lim| {
+        let kind = lim.get("kind").and_then(Value::as_str);
+        let group = lim.get("group").and_then(Value::as_str);
+        let severity_not_normal = match lim.get("severity") {
+            None | Some(Value::Null) => false,
+            Some(Value::String(s)) => s != "normal",
+            Some(_) => true,
+        };
+        let counts =
+            kind.is_some_and(|k| kinds.contains(&k)) || (group_weekly && group == Some("weekly"));
+        lim.is_object() && counts && severity_not_normal
+    })
+}
+
+/// The model-scoped weekly limit to show beside the week (`limits[]` of kind `weekly_scoped`,
+/// e.g. "Fable"): the one used most, the first on a tie. Its label (ASCII, at most
+/// [`SCOPED_LABEL_MAX`] characters), percent, minutes to its reset and, from
+/// `weekly_scoped_shares`, the share of the weekly limit it may use (`None` when unknown).
+fn top_scoped_limit(
+    body: &serde_json::Map<String, Value>,
+    now: f64,
+) -> Option<(String, i64, i64, Option<i64>)> {
+    let Some(Value::Array(limits)) = body.get("limits") else {
+        return None;
+    };
+    let mut best: Option<(usize, f64)> = None;
+    for (i, lim) in limits.iter().enumerate() {
+        let Some(obj) = lim.as_object() else { continue };
+        if obj.get("kind").and_then(Value::as_str) != Some("weekly_scoped") {
+            continue;
+        }
+        let pct = ["percent_precise", "percent"]
+            .iter()
+            .find_map(|k| obj.get(*k).and_then(Value::as_f64))
+            .unwrap_or(0.0);
+        if best.is_none_or(|(_, top)| pct > top) {
+            best = Some((i, pct));
+        }
+    }
+    let (index, _) = best?;
+    let obj = limits[index].as_object()?;
+    let scope = obj.get("scope");
+    let name = scope
+        .and_then(|s| s.get("model"))
+        .and_then(|m| m.get("display_name"))
+        .and_then(Value::as_str)
+        .or_else(|| {
+            scope
+                .and_then(|s| s.get("surface"))
+                .and_then(|m| m.get("display_name"))
+                .and_then(Value::as_str)
+        })
+        .unwrap_or("");
+    // the style packs carry glyphs for letters, digits, space and '-' only
+    let mut label: String = crate::payload::to_ascii(name, 64)
+        .chars()
+        .filter(|c| c.is_ascii_alphanumeric() || *c == ' ' || *c == '-')
+        .take(SCOPED_LABEL_MAX)
+        .collect();
+    label = label.trim_end().to_owned();
+    if label.is_empty() {
+        label = "Model".to_owned();
+    }
+    let pct = precise_pct(obj, "percent_precise", "percent");
+    let reset = minutes_until(obj.get("resets_at"), now);
+    let cap = match body.get("weekly_scoped_shares") {
+        Some(Value::Array(shares)) => shares
+            .iter()
+            .find(|s| s.get("limit_index").and_then(Value::as_u64) == Some(index as u64))
+            .and_then(|s| s.get("allowance_percent_of_weekly"))
+            .and_then(Value::as_f64)
+            .and_then(round_i64)
+            .filter(|c| (1..=100).contains(c)),
+        _ => None,
+    };
+    Some((label, pct, reset, cap))
+}
+
+/// The payload of an account with a weekly limit and no 5-hour window (Max "Ultra" from
+/// 2026-12): `lay: "wk"`. The week rides in both legacy slots (`s sr` and `w wr`), so a clock
+/// from before `fwSeq` 10 shows the right number on both of its cards; a newer one draws
+/// "This week" and, from `w2 w2r l2 w2cap`, the model-scoped limit ("Week elapsed" without one).
+fn weekly_payload(
+    body: &serde_json::Map<String, Value>,
+    week: &serde_json::Map<String, Value>,
+    now: f64,
+) -> UsagePayload {
+    let pct = precise_pct(week, "utilization_precise", "utilization");
+    let reset = minutes_until(week.get("resets_at"), now);
+    let status = if week.get("locked_reason").is_some_and(truthy) {
+        "rejected"
+    } else if limits_warn(body, &["session", "weekly", "weekly_all"], true) {
+        "allowed_warning"
+    } else {
+        "allowed"
+    };
+    let mut payload = UsagePayload::new();
+    payload.insert("s".into(), json!(pct));
+    payload.insert("sr".into(), json!(reset));
+    payload.insert("w".into(), json!(pct));
+    payload.insert("wr".into(), json!(reset));
+    payload.insert("lay".into(), json!("wk"));
+    if let Some((label, pct2, reset2, cap)) = top_scoped_limit(body, now) {
+        payload.insert("w2".into(), json!(pct2));
+        payload.insert("w2r".into(), json!(reset2));
+        payload.insert("l2".into(), json!(label));
+        if let Some(cap) = cap {
+            payload.insert("w2cap".into(), json!(cap));
+        }
+    }
+    payload.insert("st".into(), json!(status));
+    payload.insert("acct".into(), json!("pro"));
+    payload.insert("ok".into(), json!(true));
+    payload
+}
+
 /// `usage.usage_from_oauth_usage(body, now)`: map an `/api/oauth/usage` body to the device
 /// payload (`s sr w wr st acct ok`). `now` = epoch seconds, `None` = the real time.
-/// [`UsageNotApplicable`] when the body carries no 5h window.
+/// Without a 5-hour window but with a weekly one: the weekly layout ([`weekly_payload`]).
+/// [`UsageNotApplicable`] when the body carries neither.
 pub fn usage_from_oauth_usage(
     body: &Value,
     now: Option<f64>,
@@ -261,30 +399,25 @@ pub fn usage_from_oauth_usage(
     let Some(body) = body.as_object() else {
         return Err(UsageNotApplicable("not a JSON object".into()));
     };
-    let five = match body.get("five_hour") {
-        Some(Value::Object(five)) if five.get("utilization").is_some_and(|u| !u.is_null()) => five,
-        _ => return Err(UsageNotApplicable("no five_hour window".into())),
-    };
     let week = body.get("seven_day").filter(|w| w.is_object());
     let now = now.unwrap_or_else(|| SystemClock.now());
+    let five = match body.get("five_hour") {
+        Some(Value::Object(five)) if five.get("utilization").is_some_and(|u| !u.is_null()) => five,
+        _ => {
+            return match week.and_then(Value::as_object) {
+                Some(w) if w.get("utilization").is_some_and(|u| !u.is_null()) => {
+                    Ok(weekly_payload(body, w, now))
+                }
+                _ => Err(UsageNotApplicable("no five_hour window".into())),
+            };
+        }
+    };
     let locked = |w: Option<&Value>| w.and_then(|w| w.get("locked_reason")).is_some_and(truthy);
     let mut status = "allowed";
     if five.get("locked_reason").is_some_and(truthy) || locked(week) {
         status = "rejected";
-    } else if let Some(Value::Array(limits)) = body.get("limits") {
-        for lim in limits {
-            let kind = lim.get("kind").and_then(Value::as_str);
-            let severity_not_normal = match lim.get("severity") {
-                None | Some(Value::Null) => false,
-                Some(Value::String(s)) => s != "normal",
-                Some(_) => true,
-            };
-            if lim.is_object() && matches!(kind, Some("session" | "weekly")) && severity_not_normal
-            {
-                status = "allowed_warning";
-                break;
-            }
-        }
+    } else if limits_warn(body, &["session", "weekly"], false) {
+        status = "allowed_warning";
     }
     let mut payload = UsagePayload::new();
     payload.insert("s".into(), json!(window_pct(body.get("five_hour"))));
