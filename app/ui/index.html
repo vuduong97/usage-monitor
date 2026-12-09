@@ -65,10 +65,13 @@
         outline: 2px solid var(--acc);
         outline-offset: 2px;
       }
+      /* minmax(0, 1fr): an implicit auto column grows to the footer's min-content, and a long
+         nowrap error in #msg would push the whole page (and the save button) past the window */
       .app {
         height: 100%;
         display: grid;
         grid-template-rows: auto 1fr auto;
+        grid-template-columns: minmax(0, 1fr);
       }
       header {
         display: flex;
@@ -786,6 +789,7 @@
         z-index: 4;
         display: none;
         grid-template-rows: auto 1fr auto;
+        grid-template-columns: minmax(0, 1fr);
       }
       .wiz.on {
         display: grid;
