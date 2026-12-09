@@ -41,8 +41,9 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
-  # The Tauri CLI only assembles the .app (build_mac.sh); any 2.x will do.
-  TAURI_CLI_VERSION: "^2"
+  # The Tauri CLI only assembles the .app (build_mac.sh). 2.12: 2.13+ needs
+  # rustc 1.92, the workspace is on 1.91 (rust-version).
+  TAURI_CLI_VERSION: "~2.12"
   # Installer, zip and dmg stay at or under 8 MB (decimal: stricter than
   # 8 MiB).
   MAX_ASSET_BYTES: "8000000"

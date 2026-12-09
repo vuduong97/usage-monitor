@@ -1,7 +1,7 @@
 #!/bin/sh
 # Build dist/Clawd.app, dist/Clawd-<version>-mac-<arch>.zip (what the app's self-update downloads)
 # and dist/Clawd-<version>-mac-<arch>.dmg (first install) for the machine's own architecture
-# (arm64 or x86_64). Run on macOS. Needs the Tauri CLI (cargo install tauri-cli --version "^2" --locked).
+# (arm64 or x86_64). Run on macOS. Needs the Tauri CLI (cargo install tauri-cli --version "~2.12" --locked).
 #
 # Signing is chosen by the environment (the release workflow sets these from its secrets):
 #   CLAWD_SIGN_IDENTITY   "Developer ID Application: Name (TEAMID)": sign with the hardened runtime
