@@ -11,6 +11,7 @@ pub mod dialogs;
 pub mod engine;
 pub mod lifecycle;
 pub mod popover;
+pub mod resources;
 pub mod state;
 pub mod tray;
 pub mod windows;

@@ -74,13 +74,14 @@ async fn preview_of(b: &Bridge, args: &[Value]) -> Value {
         // `firmware_commit=bundle.commit`); remote style packs are added to it. Loading it reads
         // files, so it runs outside the session lock.
         let commit = renderer_commit(b.bundle());
-        let loaded =
-            tokio::task::spawn_blocking(move || preview::load_renderer(&env, None, &commit))
-                .await
-                .unwrap_or_else(|e| {
-                    tracing::warn!("[settings] loading the preview renderer failed: {e}");
-                    None
-                });
+        let loaded = tokio::task::spawn_blocking(move || {
+            preview::load_renderer(&env, Some(&crate::resources::renderer_dir(&env)), &commit)
+        })
+        .await
+        .unwrap_or_else(|e| {
+            tracing::warn!("[settings] loading the preview renderer failed: {e}");
+            None
+        });
         let loaded = loaded.map(|r| Arc::new(b.with_remote_styles(r)));
         let mut d = b.data();
         if d.renderer_generation == generation && d.renderer.is_none() {

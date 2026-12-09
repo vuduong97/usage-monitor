@@ -188,6 +188,13 @@ song với Clawd đã cài, nhưng vẫn đọc/ghi cấu hình thật và nói 
 `tauri-cli` một lần: `cargo install tauri-cli --version "~2.12" --locked` (bản 2.13 trở lên cần
 rustc mới hơn `rust-version` của workspace).
 
+Bản build từ mã nguồn (`cargo dev`, `cargo run`) không có `firmware/` và `renderer/` cạnh exe nên
+tự dùng `build/firmware` và `build/renderer` của repo (`CLAWD_FIRMWARE_DIR` / `CLAWD_PREVIEW_DIR`
+vẫn được ưu tiên; bản đóng gói không tìm ra ngoài thư mục của nó). Chạy `sh tools/build_clock.sh`
+(trên Windows: `PYTHON=python`) để thư viện kiểu màn hình xem trước đúng như đồng hồ; build cả hai
+cùng lúc vì app chỉ dùng bộ vẽ có commit trùng firmware. Khi đó tab Cập nhật coi `build/firmware`
+là firmware đi kèm: bấm cập nhật là nạp bản dev vào đồng hồ thật.
+
 Phát hành: đặt `version` trong `Cargo.toml` (`[workspace.package]`) **và**
 `app/tauri.conf.json` (hai nơi phải giống nhau và giống tag; `cargo update --workspace`
 để `Cargo.lock` theo), viết `packaging/release-notes/X.Y.Z.md`, rồi đẩy tag `vX.Y.Z`. Workflow
