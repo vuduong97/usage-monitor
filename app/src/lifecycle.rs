@@ -232,7 +232,10 @@ pub fn build_services(cfg: &EngineConfig) -> Arc<Services> {
     let updater = Arc::new(clawd_appupdate::updater(&cfg.paths, &cfg.env));
     let registry = Arc::new(Registry::new(cfg.agents.clone()));
     let packs = clawd_firmware::packs::from_settings(&cfg.paths, &cfg.env);
-    let bundle = clawd_firmware::firmware::load_bundle(&cfg.env, None);
+    let bundle = clawd_firmware::firmware::load_bundle(
+        &cfg.env,
+        Some(&crate::resources::firmware_dir(&cfg.env)),
+    );
     Arc::new(Services::new(
         cfg.paths.clone(),
         cfg.names.clone(),
